@@ -1,0 +1,170 @@
+package dev.dataprofiler.db;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import dev.dataprofiler.core.Charts;
+import dev.dataprofiler.core.Charts.Agg;
+import dev.dataprofiler.core.Charts.Data;
+import dev.dataprofiler.core.Charts.Point;
+import dev.dataprofiler.core.Charts.Spec;
+import dev.dataprofiler.core.Charts.Type;
+import dev.dataprofiler.core.Kind;
+import dev.dataprofiler.core.Metric;
+import dev.dataprofiler.core.Values;
+
+/** Aggregates charts inside the database; only chart points travel to DBeaver. */
+public final class DbCharts {
+	private interface Body {
+		Data run(DbPlanner.Runner runner) throws Exception;
+	}
+
+	public record Plan(String sql, Body body) {
+		public Data run(DbPlanner.Runner runner) throws Exception {
+			return body.run(runner);
+		}
+	}
+
+	private DbCharts() {
+	}
+
+	/**
+	 * @param x      quoted column; may be null for an overall box plot
+	 * @param y      quoted column or null
+	 * @param series quoted column or null
+	 * @param sample scatter only: draw a random sample of {@code maxPoints} instead of refusing
+	 */
+	public static Plan plan(Dialect d, String source, Spec spec, String x, String y, String series, String xName, String yName,
+			boolean sample) {
+		String yTitle = spec.agg() == Agg.COUNT_ROWS ? "Row count" : spec.agg() == Agg.NONE ? yName : spec.agg().label + "(" + yName + ")";
+		return switch (spec.type()) {
+		case HISTOGRAM -> histogram(d, source, spec, x, xName);
+		case SCATTER -> scatter(d, source, spec, x, y, xName, yName, sample);
+		case BOX -> box(d, source, spec, x, y, xName, yName);
+		default -> grouped(d, source, spec, x, y, series, xName, yTitle);
+		};
+	}
+
+	private static Plan histogram(Dialect d, String source, Spec spec, String x, String xName) {
+		DbPlanner.Step step = DbPlanner.profile(d, source, Metric.Target.COLUMN, Kind.NUMERIC, List.of(x),
+				java.util.EnumSet.of(Metric.HISTOGRAM), new dev.dataprofiler.core.LocalEngine.Options(1000, 10, spec.bins())).steps().get(0);
+		return new Plan(step.sql(), runner -> {
+			var result = step.run(runner).get(Metric.HISTOGRAM);
+			List<Point> points = result.rows().stream()
+					.map(r -> new Point(r.label(), null, "", BigDecimal.valueOf(r.count()), null)).toList();
+			return new Data(points, List.of(), result.note(), xName, "Row count");
+		});
+	}
+
+	private static Plan scatter(Dialect d, String source, Spec spec, String x, String y, String xName, String yName,
+			boolean sample) {
+		String sql = "SELECT " + x + " AS dp_x, " + y + " AS dp_y\nFROM " + source + "\nWHERE " + x + " IS NOT NULL AND " + y
+				+ " IS NOT NULL" + (sample ? "\nORDER BY " + d.random() : "") + "\nLIMIT " + (sample ? spec.maxPoints() : spec.maxPoints() + 1);
+		return new Plan(sql, runner -> {
+			List<Object[]> rows = runner.query(sql);
+			if (rows.size() > spec.maxPoints()) {
+				throw new Charts.Rejected("More than " + spec.maxPoints()
+						+ " points. Enable 'Random sample', or use a histogram or an aggregation.");
+			}
+			List<Point> points = new ArrayList<>(rows.size());
+			for (Object[] r : rows) {
+				BigDecimal a = Values.decimal(r[0]), b = Values.decimal(r[1]);
+				if (a != null && b != null) {
+					points.add(new Point(Values.display(a), a, "", b, null));
+				}
+			}
+			String note = sample && rows.size() == spec.maxPoints() ? "RANDOM SAMPLE of " + rows.size() + " rows, not all data" : "";
+			return new Data(points, List.of(), note, xName, yName);
+		});
+	}
+
+	private static Plan box(Dialect d, String source, Spec spec, String x, String y, String xName, String yName) {
+		if (d.percentile(y, 0.5) == null) {
+			throw new Charts.Rejected("A box plot from the database needs percentile functions, which " + d
+					+ " does not have. Use loaded rows.");
+		}
+		String group = x == null ? "" : x + " AS dp_x, ";
+		String sql = "SELECT " + group + "MIN(" + y + "), " + d.percentile(y, 0.25) + ", " + d.percentile(y, 0.5) + ", "
+				+ d.percentile(y, 0.75) + ", MAX(" + y + "), AVG(" + y + "), COUNT(" + y + ")\nFROM " + source
+				+ (x == null ? "" : "\nGROUP BY " + x + "\nORDER BY " + x + "\nLIMIT " + (spec.maxCategories() + 1));
+		return new Plan(sql, runner -> {
+			List<Object[]> rows = runner.query(sql);
+			if (rows.size() > spec.maxCategories()) {
+				throw new Charts.Rejected("More than " + spec.maxCategories() + " categories for a box plot");
+			}
+			List<Charts.Box> boxes = new ArrayList<>();
+			int o = x == null ? 0 : 1;
+			for (Object[] r : rows) {
+				if (((Number) r[o + 6]).longValue() == 0) {
+					continue;
+				}
+				boxes.add(new Charts.Box(x == null ? yName : Values.display(r[0]), real(r[o]), real(r[o + 1]), real(r[o + 2]),
+						real(r[o + 3]), real(r[o + 4]), real(r[o + 5]), ((Number) r[o + 6]).longValue()));
+			}
+			return new Data(List.of(), boxes, "", x == null ? "" : xName, yName);
+		});
+	}
+
+	private static double real(Object v) {
+		return ((Number) v).doubleValue();
+	}
+
+	private static String aggregate(Dialect d, Agg agg, String y) {
+		return switch (agg) {
+		case COUNT_ROWS -> "COUNT(*)";
+		case COUNT -> "COUNT(" + y + ")";
+		case COUNT_DISTINCT -> "COUNT(DISTINCT " + y + ")";
+		case SUM -> "SUM(" + y + ")";
+		case AVG -> "AVG(" + y + ")";
+		case MIN -> "MIN(" + y + ")";
+		case MAX -> "MAX(" + y + ")";
+		case MEDIAN -> {
+			String m = d.percentile(y, 0.5);
+			if (m == null) {
+				throw new Charts.Rejected(d + " has no median function. Use loaded rows or another aggregation.");
+			}
+			yield m;
+		}
+		case NONE -> y;
+		};
+	}
+
+	private static Plan grouped(Dialect d, String source, Spec spec, String x, String y, String series, String xName, String yTitle) {
+		if (spec.topN() > 0 && series != null) {
+			throw new Charts.Rejected("Top N together with a series is only available for loaded rows");
+		}
+		String key = spec.xKind() == Kind.TEMPORAL && spec.unit() != null ? d.bucket(x, spec.unit()) : x;
+		boolean raw = spec.agg() == Agg.NONE;
+		boolean byValue = spec.topN() > 0 || spec.sort() != Charts.Sort.BY_X;
+		String order = byValue ? "dp_y " + (spec.topN() > 0 || spec.sort() == Charts.Sort.BY_Y_DESC ? "DESC" : "ASC") + ", dp_x" : "dp_x";
+		int limit = spec.topN() > 0 ? spec.topN() : spec.maxCategories() + 1;
+		String sql = "SELECT " + key + " AS dp_x, " + (series == null ? "" : series + " AS dp_s, ") + aggregate(d, spec.agg(), y)
+				+ " AS dp_y\nFROM " + source + (spec.includeNulls() ? "" : "\nWHERE " + x + " IS NOT NULL")
+				+ (raw ? "" : "\nGROUP BY " + key + (series == null ? "" : ", " + series)) + "\nORDER BY " + order + "\nLIMIT " + limit;
+		return new Plan(sql, runner -> {
+			List<Object[]> rows = runner.query(sql);
+			if (spec.topN() == 0 && rows.size() > spec.maxCategories()) {
+				throw new Charts.Rejected("More than " + spec.maxCategories()
+						+ " points. Choose Top N or a coarser date grouping; nothing is shown rather than a truncated chart.");
+			}
+			int v = series == null ? 1 : 2;
+			List<Point> points = new ArrayList<>();
+			for (Object[] r : rows) {
+				points.add(new Point(Values.display(r[0]), r[0], series == null ? "" : Values.display(r[1]), Values.decimal(r[v]), null));
+			}
+			// "largest N" is fetched in value order; show it in the order the user chose
+			if (spec.topN() > 0 && spec.sort() == Charts.Sort.BY_Y_ASC) {
+				Collections.reverse(points);
+			}
+			String note = spec.topN() > 0 && rows.size() == spec.topN() ? "top " + spec.topN() + " categories only" : "";
+			return new Data(points, List.of(), note, xName, yTitle);
+		});
+	}
+
+	/** Chart types the database can aggregate. */
+	public static boolean supports(Dialect d, Type type) {
+		return type != Type.BOX || d.percentile("x", 0.5) != null;
+	}
+}
