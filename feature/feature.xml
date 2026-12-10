@@ -2,6 +2,6 @@
 <feature id="dev.dataprofiler.feature" label="Data Profiler for DBeaver" version="0.1.0.qualifier" provider-name="01zhas">
    <description>Selective data profiling and interactive charts in DBeaver's result set panel.</description>
    <copyright>Copyright (c) 2026 the Data Profiler contributors</copyright>
-   <license url="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0. See the LICENSE file of the project.</license>
+   <license>Apache License 2.0. See the LICENSE file of the project.</license>
    <plugin id="dev.dataprofiler.dbeaver" version="0.0.0"/>
 </feature>

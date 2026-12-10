@@ -1,0 +1,2 @@
+587eb637c532f51ee2570aec25968d9ecbe0029ebaf3cd9d535a4396d4216d74  data-profiler-0.1.0-beta.1.zip
+688f4cf6c0857cb621ee3501d42a9a3f2bb2942e8cefc955b1971d536cf4cd28  data-profiler-0.1.0-beta.1-portable.zip
