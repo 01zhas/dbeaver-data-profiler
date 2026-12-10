@@ -1,0 +1,18 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Data Profiler for DBeaver
+Bundle-SymbolicName: dev.dataprofiler.dbeaver;singleton:=true
+Bundle-Version: 0.1.0.qualifier
+Bundle-Vendor: 01zhas
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-ActivationPolicy: lazy
+Automatic-Module-Name: dev.dataprofiler.dbeaver
+Require-Bundle: org.eclipse.ui,
+ org.eclipse.core.runtime,
+ org.eclipse.core.jobs,
+ org.jkiss.dbeaver.model,
+ org.jkiss.dbeaver.model.sql,
+ org.jkiss.dbeaver.ui,
+ org.jkiss.dbeaver.ui.editors.data,
+ org.jkiss.dbeaver.ui.charts,
+ com.github.jsqlparser

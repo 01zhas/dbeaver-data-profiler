@@ -350,6 +350,7 @@ public final class Charts {
 					Numeric.percentile(s, 0.5).doubleValue(), Numeric.percentile(s, 0.75).doubleValue(), s[s.length - 1].doubleValue(),
 					sum.divide(BigDecimal.valueOf(s.length), MathContext.DECIMAL64).doubleValue(), s.length));
 		}
+		boxes.sort(Comparator.comparing(Box::label));
 		return new Data(List.of(), boxes, "", x == null ? "" : xName, yName);
 	}
 

@@ -56,7 +56,22 @@ public final class Temporal {
 		if (v instanceof Instant i) {
 			return LocalDateTime.ofInstant(i, ZoneId.systemDefault());
 		}
+		if (v instanceof String s) {
+			return parse(s);
+		}
 		return null;
+	}
+
+	/** ISO text, which is how SQLite returns dates. */
+	private static LocalDateTime parse(String s) {
+		if (s.length() < 10 || s.charAt(4) != '-') {
+			return null;
+		}
+		try {
+			return s.length() == 10 ? LocalDate.parse(s).atStartOfDay() : LocalDateTime.parse(s.replace(' ', 'T'));
+		} catch (java.time.format.DateTimeParseException e) {
+			return null;
+		}
 	}
 
 	public static LocalDateTime truncate(LocalDateTime t, Unit unit) {
@@ -91,8 +106,12 @@ public final class Temporal {
 
 	static Result distribution(Object[] values, BooleanSupplier cancelled) {
 		LocalDateTime min = null, max = null;
+		long other = 0;
 		for (Object v : values) {
 			LocalDateTime t = wallClock(v);
+			if (t == null && v != null) {
+				other++;
+			}
 			if (t != null) {
 				min = min == null || t.isBefore(min) ? t : min;
 				max = max == null || t.isAfter(max) ? t : max;
@@ -112,6 +131,7 @@ public final class Temporal {
 		}
 		return Result.table(Metric.HISTOGRAM,
 				buckets.entrySet().stream().map(e -> new Result.Row(label(e.getKey(), unit), e.getValue()[0])).toList(),
-				"by " + unit.name().toLowerCase() + "; empty periods are not listed");
+				"by " + unit.name().toLowerCase() + "; empty periods are not listed"
+						+ (other == 0 ? "" : "; " + other + " values are not dates"));
 	}
 }

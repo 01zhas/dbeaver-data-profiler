@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.jkiss.dbeaver.resultset.panel">
+      <panel
+            id="dev.dataprofiler.panel"
+            label="Data Profiler"
+            description="Selective data profiling and charts"
+            icon="icons/profiler.png"
+            default="false"
+            class="dev.dataprofiler.ui.ProfilerPanel"/>
+   </extension>
+</plugin>

@@ -137,6 +137,11 @@ public final class DbPlanner {
 				}
 			}
 			case DISTINCT -> fields.put("distinct", "COUNT(DISTINCT " + c + ")");
+			case CANDIDATE_KEY -> {
+				fields.put("rows", "COUNT(*)");
+				fields.put("nonNull", "COUNT(" + c + ")");
+				fields.put("distinct", "COUNT(DISTINCT " + c + ")");
+			}
 			case DISTINCT_RATIO, DUPLICATE_ROWS -> {
 				fields.put("distinct", "COUNT(DISTINCT " + c + ")");
 				fields.put("nonNull", "COUNT(" + c + ")");
@@ -189,6 +194,7 @@ public final class DbPlanner {
 				case COMPLETENESS -> ratio(m, number(v.get("nonNull")), number(v.get("rows")));
 				case DISTINCT_RATIO -> ratio(m, number(v.get("distinct")), number(v.get("nonNull")));
 				case DUPLICATE_ROWS -> Result.of(m, number(v.get("nonNull")) - number(v.get("distinct")));
+				case CANDIDATE_KEY -> Result.of(m, number(v.get("rows")) > 0 && number(v.get("rows")) == number(v.get("distinct")) ? "Yes" : "No");
 				case EMPTY, BLANK, TRUE_COUNT, FALSE_COUNT -> Result.of(m, number(v.get(m.name())));
 				default -> Result.of(m, v.get(m.name()) == null ? "n/a" : v.get(m.name()),
 						"computed by the database (its precision and collation)");

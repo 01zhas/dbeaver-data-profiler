@@ -45,6 +45,14 @@ class LocalEngineTest {
 	}
 
 	@Test
+	void singleColumnCandidateKeyNeedsUniqueAndNoNull() {
+		assertEquals("Yes", v(column(Kind.NUMERIC, new Object[] { 1, 2, 3 }, CANDIDATE_KEY), CANDIDATE_KEY));
+		assertEquals("No", v(column(Kind.NUMERIC, new Object[] { 1, 2, null }, CANDIDATE_KEY), CANDIDATE_KEY));
+		assertEquals("No", v(column(Kind.NUMERIC, new Object[] { 1, 1 }, CANDIDATE_KEY), CANDIDATE_KEY));
+		assertEquals("No", v(column(Kind.NUMERIC, new Object[0], CANDIDATE_KEY), CANDIDATE_KEY));
+	}
+
+	@Test
 	void nullEmptyAndBlankAreDifferent() {
 		var r = column(Kind.STRING, new Object[] { null, "", "  ", "\t\n", "x", null }, ROW_COUNT, NON_NULL, NULL_COUNT,
 				NULL_RATIO, COMPLETENESS, EMPTY, BLANK, DISTINCT);
@@ -221,6 +229,34 @@ class LocalEngineTest {
 		var r = column(Kind.STRING, new Object[] { "a" }, ROW_COUNT, SUM);
 		assertEquals(Result.Status.UNSUPPORTED, r.get(SUM).status());
 		assertEquals("1", v(r, ROW_COUNT));
+	}
+
+	@Test
+	void addingAMetricComputesOnlyThatMetric() {
+		var cache = new dev.dataprofiler.core.ResultCache(10);
+		var asked = new java.util.ArrayList<Set<Metric>>();
+		java.util.function.Function<Set<Metric>, Map<Metric, Result>> compute = missing -> {
+			asked.add(missing);
+			return column(Kind.NUMERIC, new Object[] { 1, 1 }, missing.toArray(Metric[]::new));
+		};
+		cache.fill("rev1", EnumSet.of(DISTINCT), compute);
+		var r = cache.fill("rev1", EnumSet.of(DISTINCT, SUM), compute);
+		assertEquals(List.of(Set.of(DISTINCT), Set.of(SUM)), asked);
+		assertEquals(Result.Status.CACHED, r.get(DISTINCT).status());
+		cache.fill("rev2", EnumSet.of(DISTINCT), compute);
+		assertEquals(3, asked.size(), "a new revision is not answered from the cache");
+		var tiny = new dev.dataprofiler.core.ResultCache(1);
+		tiny.put("a", Result.of(SUM, 1));
+		tiny.put("b", Result.of(SUM, 1));
+		tiny.put("c", Result.failed(SUM, "x"));
+		assertEquals(1, tiny.size());
+	}
+
+	@Test
+	void textDatesFromSqliteAreRecognised() {
+		var r = column(Kind.TEMPORAL, new Object[] { "2026-03-02", "2026-03-02 10:30:00", "garbage" }, HISTOGRAM);
+		assertEquals(2, r.get(HISTOGRAM).rows().stream().mapToLong(Result.Row::count).sum());
+		assertTrue(r.get(HISTOGRAM).note().contains("1 values are not dates"));
 	}
 
 	private static Object[] numbers(int n) {

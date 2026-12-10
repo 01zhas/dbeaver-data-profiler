@@ -126,6 +126,12 @@ class PushdownTest {
 			assertEquals(0, num(r, EMPTY));
 			assertEquals(0, num(r, BLANK));
 			assertEquals(2, q.queries.size(), "one aggregate query and one GROUP BY: " + q.queries);
+			var city = run(DbPlanner.profile(d, "dp_t", Target.COLUMN, Kind.STRING, List.of(d.quote("city")), EnumSet.of(CANDIDATE_KEY),
+					LocalEngine.Options.defaults()), q);
+			assertEquals("No", city.get(CANDIDATE_KEY).value());
+			var id = run(DbPlanner.profile(d, "dp_t", Target.COLUMN, Kind.NUMERIC, List.of(d.quote("id")), EnumSet.of(CANDIDATE_KEY),
+					LocalEngine.Options.defaults()), q);
+			assertEquals("Yes", id.get(CANDIDATE_KEY).value());
 		}
 	}
 
