@@ -2,6 +2,7 @@
 # Real-DBeaver integration run: DBeaver on Xvfb in a disposable container plus a disposable PostgreSQL, both on a
 # private Docker network without Internet access. Never touches the host's DBeaver.
 #   tools/it/run.sh [phases...]        default: main
+#   GHOST_ZIP=... TABS_ZIP=...         also install SQL Ghost Text / Workspace Tabs (coexistence run)
 # Output: build/it-out/. Exit status 1 if any phase failed or timed out.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -28,7 +29,10 @@ docker run -d --name "$ID-db" --label $L --network "$ID" --network-alias dpdb -e
 for _ in $(seq 60); do docker exec "$ID-db" psql -U dp -d dp -h 127.0.0.1 -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
 docker exec -i "$ID-db" psql -q -v ON_ERROR_STOP=1 -U dp -d dp < tools/it/fixture.sql >/dev/null
 status=0
-docker run --name "$ID" --label $L --shm-size=1g --network "$ID" -e PHASES="$PHASES" -e DBEAVER_XMX \
+EXTRA=()
+if [[ -n ${GHOST_ZIP:-} ]]; then EXTRA+=(-v "$GHOST_ZIP:/in/ghost.zip:ro"); fi
+if [[ -n ${TABS_ZIP:-} ]]; then EXTRA+=(-v "$TABS_ZIP:/in/tabs.zip:ro"); fi
+docker run --name "$ID" --label $L --shm-size=1g --network "$ID" -e PHASES="$PHASES" -e DBEAVER_XMX ${EXTRA[@]+"${EXTRA[@]}"} \
   -v "$TGZ:/in/dbeaver.tar.gz:ro" -v "$JDK:/jdk:ro" -v "$MAVEN:/in/maven:ro" -v "$ZIP:/in/product.zip:ro" \
   -v "$PWD/build/p2it:/in/p2it:ro" -v "$PWD/tools/it:/it:ro" -v "$ID-log:/dblog:ro" -v "$OUT:/out" \
   "$IMAGE" bash /it/inside.sh || status=1

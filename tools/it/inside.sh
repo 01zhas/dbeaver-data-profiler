@@ -7,6 +7,9 @@ director() { "$APP/dbeaver" -nosplash -consoleLog -application org.eclipse.equin
 tar xzf /in/dbeaver.tar.gz -C /home/qa
 log "DBeaver: $(ls $APP/plugins | grep -m1 '^org.jkiss.dbeaver.core_')"
 director -repository "jar:file:/in/product.zip!/,file:/in/p2it" -installIU dev.dataprofiler.feature.feature.group,dev.dataprofiler.it.feature.feature.group
+[[ -f /in/ghost.zip ]] && director -repository "jar:file:/in/ghost.zip!/" -installIU dev.sqlghost.dbeaver.feature.feature.group
+[[ -f /in/tabs.zip ]] && director -repository "jar:file:/in/tabs.zip!/" -installIU com.abapblog.verticaltabs.feature.feature.group
+grep -hE '^(dev.sqlghost|com.abapblog)' "$APP/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info" | cut -d, -f1,2 | tee -a "$OUT/inside.log" || true
 grep -h '^dev.dataprofiler' "$APP/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info" | cut -d, -f1,2 | tee -a "$OUT/inside.log"
 sed -i '1i -vm\n/jdk/bin/java' "$APP/dbeaver.ini"
 printf '%s\n' -Duser.language=en -Duser.country=US -Dosgi.nl=en_US -Dproduct.config.disable=true >>"$APP/dbeaver.ini"

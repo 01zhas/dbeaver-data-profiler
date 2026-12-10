@@ -91,6 +91,7 @@ final class Suite {
 
 	private void main() throws Exception {
 		acceptDriver(); // opening the first editor connects, so this must be armed first
+		dismissWelcome();
 		test("SQL editor result loads", () -> {
 			open("sales.sql");
 			execute(1);
@@ -375,6 +376,70 @@ final class Suite {
 			tall(false);
 		});
 
+		test("selected rows: only the rows selected in the grid are analysed", () -> {
+			tab("Profile");
+			tall(true);
+			viewer.togglePanelsMaximize();
+			pump(500);
+			viewer.togglePanelsMaximize();
+			pump(500);
+			Control grid = viewer.getActivePresentation().getControl();
+			org.eclipse.swt.graphics.Rectangle area = display.map(grid.getParent(), null, grid.getBounds());
+			xclick(area.x + 20, area.y + 32); // row header of the first row, then shift-click the third
+			Process shift = new ProcessBuilder("xdotool", "mousemove", Integer.toString(area.x + 20), Integer.toString(area.y + 70),
+					"keydown", "shift", "click", "1", "keyup", "shift").inheritIO().start();
+			while (shift.isAlive()) {
+				pump(50);
+			}
+			pump(1000);
+			tab("Profile");
+			scope("Selected rows");
+			checkColumns("id");
+			preset("Quick Count");
+			long before = queries("dp_sales");
+			click("Run");
+			finished();
+			check(value("Row count").equals("3"), "selected row count " + value("Row count") + "; " + statusLine());
+			check(queries("dp_sales") == before, "selected rows sent SQL");
+			shot("22-selected-rows");
+			tall(false);
+		});
+
+		test("copy, CSV export and PNG export", () -> {
+			tab("Profile");
+			scope("Loaded rows");
+			checkColumns("amount");
+			preset("Completeness");
+			click("Run");
+			finished();
+			results().selectAll();
+			menu(results(), "Copy selected rows");
+			String copied = clipboard();
+			check(copied.contains("NULL count"), "clipboard: " + copied);
+			typeIntoSaveDialog("/tmp/dp-export.csv");
+			menu(results(), "Export CSV");
+			waitFor(() -> new java.io.File("/tmp/dp-export.csv").length() > 0, 15000, "no CSV written");
+			String csv = java.nio.file.Files.readString(java.nio.file.Path.of("/tmp/dp-export.csv"));
+			check(csv.startsWith("Metric,") && csv.contains("NULL count"), "csv: " + csv);
+			tab("Charts");
+			scopeIn("Loaded rows");
+			choose("X", "city");
+			choose("Y", "amount");
+			choose("Chart", "Auto");
+			choose("Aggregate", "SUM");
+			click("Build chart");
+			waitFor(() -> statusLine().startsWith("Local chart"), 10000, statusLine());
+			click("Copy data");
+			check(clipboard().contains("Almaty"), "chart data: " + clipboard());
+			typeIntoSaveDialog("/tmp/dp-chart.png");
+			click("PNG…");
+			waitFor(() -> new java.io.File("/tmp/dp-chart.png").length() > 1000, 15000, "no PNG written: " + statusLine());
+			var image = new org.eclipse.swt.graphics.ImageData("/tmp/dp-chart.png");
+			check(image.width == 1200 && image.height == 750, "PNG " + image.width + "x" + image.height);
+			java.nio.file.Files.copy(java.nio.file.Path.of("/tmp/dp-chart.png"), java.nio.file.Path.of(System.getenv("DATAPROFILER_OUT"),
+					"export-chart.png"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		});
+
 		test("narrow panel keeps its controls usable", () -> {
 			tab("Profile");
 			SashForm sash = sash();
@@ -587,6 +652,7 @@ final class Suite {
 	/** End-to-end times in the panel with 100,000 loaded rows, including how long the UI thread is held. */
 	private void bench() throws Exception {
 		acceptDriver();
+		dismissWelcome();
 		test("load 100,000 rows into the grid", () -> {
 			open("big.sql");
 			execute(1);
@@ -693,6 +759,45 @@ final class Suite {
 	}
 
 	/** On first connect DBeaver confirms the driver files; without a network they come from the seeded cache. */
+	/** SQL Ghost Text greets a new installation with a dialog; in coexistence runs, answer "Not now". */
+	private void dismissWelcome() {
+		for (Shell shell : display.getShells()) {
+			if (!shell.isDisposed() && shell.getText().equals("SQL Ghost Text")) {
+				find(shell, c -> c instanceof Button b && b.getText().replace("&", "").equals("Not now")).forEach(b -> {
+					log("INFO dismissed the SQL Ghost Text welcome");
+					b.notifyListeners(SWT.Selection, new Event());
+				});
+			}
+		}
+		display.timerExec(700, this::dismissWelcome);
+	}
+
+	/** Types a path into the native save dialog that the next action opens. */
+	private void typeIntoSaveDialog(String path) throws IOException {
+		new ProcessBuilder("sh", "-c", "sleep 2; xdotool key ctrl+a; xdotool type --delay 20 '" + path + "'; sleep 0.5; xdotool key Return")
+				.inheritIO().start();
+	}
+
+	private void menu(Table table, String text) {
+		for (var item : table.getMenu().getItems()) {
+			if (item.getText().replace("&", "").startsWith(text)) {
+				item.notifyListeners(SWT.Selection, new Event());
+				pump(500);
+				return;
+			}
+		}
+		throw new AssertionError("no menu item " + text);
+	}
+
+	private String clipboard() {
+		var clipboard = new org.eclipse.swt.dnd.Clipboard(display);
+		try {
+			return String.valueOf(clipboard.getContents(org.eclipse.swt.dnd.TextTransfer.getInstance()));
+		} finally {
+			clipboard.dispose();
+		}
+	}
+
 	private void acceptDriver() {
 		display.timerExec(500, new Runnable() {
 			private int attempts;
