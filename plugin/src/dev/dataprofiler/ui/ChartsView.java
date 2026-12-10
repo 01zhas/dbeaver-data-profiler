@@ -37,7 +37,7 @@ import dev.dataprofiler.db.DbCharts;
 /** The Charts tab: choose fields and press Build. Switching between bar, line, pie and donut reuses the data. */
 final class ChartsView {
 	/** Built data and the loaded rows it came from (empty for database charts). */
-	private record Built(Charts.Data data, List<ResultSetRow> rows, String where) {
+	private record Built(Type type, Charts.Data data, List<ResultSetRow> rows, String where) {
 	}
 
 	private static final String NONE = "(none)";
@@ -296,6 +296,12 @@ final class ChartsView {
 		};
 	}
 
+	/** The chosen visual type if it can draw this data, else the type the data was built for. */
+	private Type typeFor(Built built) {
+		Type chosen = type();
+		return family(chosen).equals(family(built.type())) ? chosen : built.type();
+	}
+
 	private Charts.Spec spec(Type type, Source.Column x) {
 		Temporal.Unit unit = x != null && x.kind() == Kind.TEMPORAL ? Temporal.Unit.values()[unitCombo.getSelectionIndex()] : null;
 		return Charts.Spec.of(type, agg(), x == null ? Kind.OTHER : x.kind()).with(unit, Sort.values()[sortCombo.getSelectionIndex()],
@@ -322,9 +328,17 @@ final class ChartsView {
 		}
 	}
 
+	/** Scope of the chart being built. */
+	private Source.Scope running;
+
 	void invalidate(boolean selectionOnly) {
 		if (selectionOnly) {
 			updateScopes();
+			if (running == Source.Scope.SELECTED && execution.running()) {
+				execution.cancel();
+				cancel.setEnabled(false);
+				status("Cancelled: the selection changed.");
+			}
 			if (shownKey == null || !shownKey.contains("|SELECTED|")) {
 				return;
 			}
@@ -336,7 +350,7 @@ final class ChartsView {
 		cancel.setEnabled(false);
 		if (shown != null) {
 			showDrill(false);
-			shown = new Built(shown.data(), List.of(), shown.where());
+			shown = new Built(shown.type(), shown.data(), List.of(), shown.where());
 			shownKey = null;
 			status("STALE: the data changed after this chart was built. Press Build chart to recompute.");
 		}
@@ -366,6 +380,7 @@ final class ChartsView {
 			cache.clear();
 		}
 		Source.Scope scope = scope();
+		running = scope;
 		if (scope.database) {
 			buildDatabase(scope, spec, x, y, series);
 		} else {
@@ -389,7 +404,7 @@ final class ChartsView {
 		status("Running…");
 		execution.start("Data Profiler chart", 0, context -> {
 			Charts.Data data = Charts.build(spec, xs, ys, ss, x.name(), y == null ? null : y.name(), context.cancelled());
-			result[0] = new Built(data, rows,
+			result[0] = new Built(spec.type(), data, rows,
 					String.format("Local chart of %,d %s", rows.size(), scope == Source.Scope.SELECTED ? "selected rows" : "loaded rows"));
 		}, (outcome, message, millis) -> finished(outcome, message, key, result[0], millis));
 		cancel.setEnabled(true);
@@ -424,7 +439,7 @@ final class ChartsView {
 		status("Running…");
 		execution.start("Data Profiler chart: database", seconds, context -> {
 			Charts.Data data = plan.run(context.runner(p.context(), seconds));
-			result[0] = new Built(data, List.of(), "Database chart of " + p.connection());
+			result[0] = new Built(spec.type(), data, List.of(), "Database chart of " + p.connection());
 		}, (outcome, message, millis) -> finished(outcome, message, key, result[0], millis));
 		cancel.setEnabled(true);
 	}
@@ -460,7 +475,7 @@ final class ChartsView {
 
 	private void draw(Built built) {
 		showDrill(false);
-		Type type = type();
+		Type type = typeFor(built);
 		try {
 			rendered = ChartRenderer.render(type, built.data(), chartArea);
 		} catch (Charts.Rejected e) {
@@ -546,7 +561,7 @@ final class ChartsView {
 			return;
 		}
 		var shell = Ui.window(root, "Data Profiler chart");
-		ChartComposite large = chart(shell, ChartRenderer.render(type(), shown.data(), chartArea));
+		ChartComposite large = chart(shell, ChartRenderer.render(typeFor(shown), shown.data(), chartArea));
 		large.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 		Label label = new Label(shell, SWT.WRAP);
 		label.setText(status.getText());

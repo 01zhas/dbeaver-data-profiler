@@ -20,11 +20,15 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 	private boolean active = true;
 	/** A change that arrived while the panel was hidden. */
 	private boolean pendingReload;
+	private boolean pendingSelection;
+	private Source source;
+	private long fingerprint;
 
 	@Override
 	public Control createContents(IResultSetPresentation presentation, Composite parent) {
 		IResultSetController controller = presentation.getController();
-		Source source = new Source(controller);
+		source = new Source(controller);
+		fingerprint = source.fingerprint();
 		tabs = new CTabFolder(parent, SWT.TOP | SWT.FLAT);
 		profile = new ProfileView(tabs, source);
 		charts = new ChartsView(tabs, source);
@@ -53,7 +57,10 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 		active = true;
 		if (pendingReload) {
 			handleResultSetLoad();
+		} else if (pendingSelection) {
+			selectionChanged();
 		}
+		pendingSelection = false;
 	}
 
 	@Override
@@ -86,6 +93,7 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 		if (tabs == null || tabs.isDisposed()) {
 			return;
 		}
+		fingerprint = source.fingerprint();
 		profile.invalidate(false);
 		charts.invalidate(false);
 		pendingReload = !active;
@@ -97,14 +105,25 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 
 	@Override
 	public void handleResultSetChange() {
-		handleResultSetLoad();
+		// DBeaver also reports a "change" when the grid merely gains or loses focus.
+		if (tabs != null && !tabs.isDisposed() && source.fingerprint() != fingerprint) {
+			handleResultSetLoad();
+		}
 	}
 
 	@Override
 	public void handleResultSetSelectionChange(SelectionChangedEvent event) {
-		if (tabs != null && !tabs.isDisposed() && active) {
-			profile.invalidate(true);
-			charts.invalidate(true);
+		if (tabs != null && !tabs.isDisposed()) {
+			if (active) {
+				selectionChanged();
+			} else {
+				pendingSelection = true;
+			}
 		}
+	}
+
+	private void selectionChanged() {
+		profile.invalidate(true);
+		charts.invalidate(true);
 	}
 }

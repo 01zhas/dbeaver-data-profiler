@@ -107,6 +107,9 @@ public final class Charts {
 			return "A box plot needs a numeric Y field";
 		}
 		if (spec.type() != Type.HISTOGRAM && spec.type() != Type.BOX) {
+			if (spec.topN() > 0 && spec.agg() == Agg.NONE) {
+				return "Top N needs an aggregation";
+			}
 			if (spec.agg() != Agg.COUNT_ROWS && !hasY) {
 				return spec.agg().label + " needs a Y field";
 			}
@@ -190,6 +193,8 @@ public final class Charts {
 		return new Data(points, List.of(), skipped == 0 ? "" : skipped + " rows with NULL or non-finite X/Y not shown", xName, yName);
 	}
 
+	private static final BigDecimal NO_VALUE = BigDecimal.valueOf(-Double.MAX_VALUE);
+
 	private record GroupKey(Object x, String series) {
 	}
 
@@ -252,7 +257,8 @@ public final class Charts {
 		String note = skipped[0] == 0 ? "" : skipped[0] + " rows with NULL X not shown";
 		if (spec.topN() > 0) {
 			Map<String, BigDecimal> size = new LinkedHashMap<>();
-			points.forEach(p -> size.merge(p.label(), p.y() == null ? BigDecimal.ZERO : p.y(), BigDecimal::add));
+			// a category without any value ranks below every number, as NULLS LAST does in the database
+			points.forEach(p -> size.merge(p.label(), p.y() == null ? NO_VALUE : p.y(), BigDecimal::add));
 			if (size.size() > spec.topN()) {
 				Set<String> keep = new HashSet<>(size.entrySet().stream()
 						.sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed()).limit(spec.topN())
@@ -270,7 +276,7 @@ public final class Charts {
 	}
 
 	@SuppressWarnings("unchecked")
-	private static void sort(List<Point> points, Sort sort) {
+	public static void sort(List<Point> points, Sort sort) {
 		Comparator<Point> byX = (a, b) -> {
 			Object p = a.x(), q = b.x();
 			if (p == null || q == null) {

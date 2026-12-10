@@ -26,6 +26,8 @@ conn = {"dp-it": {"provider": "postgresql", "driver": "postgres-jdbc", "name": "
 json.dump({"folders": {}, "connections": conn}, open(f"{p}/.dbeaver/data-sources.json", "w"), indent=1)
 scripts = {"sales.sql": "select id, city, amount, day_ from dp_sales order by id",
            "slow.sql": "select * from dp_slow",
+           "duplicates.sql": "select 1 as a, g as a from generate_series(1, 3) g",
+           "big.sql": "select i as id, i % 1000 as k, md5(i::text) as s from generate_series(1, 100000) i",
            "second.sql": "select city, count(*) as n from dp_sales group by city order by city"}
 for n, sql in scripts.items():
     open(f"{p}/Scripts/{n}", "w").write(sql)

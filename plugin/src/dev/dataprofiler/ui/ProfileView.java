@@ -527,8 +527,14 @@ final class ProfileView {
 					known.put(m, r);
 				}
 			}
-			DbPlanner.Plan plan = DbPlanner.profile(p.dialect(), from, unit.target(), unit.kind(),
-					unit.columns().stream().map(c -> Source.reference(p, c)).toList(), missing, LocalEngine.Options.defaults());
+			DbPlanner.Plan plan;
+			try {
+				plan = DbPlanner.profile(p.dialect(), from, unit.target(), unit.kind(),
+						unit.columns().stream().map(c -> Source.reference(p, c)).toList(), missing, LocalEngine.Options.defaults());
+			} catch (IllegalStateException e) {
+				status("Cannot run on the database: " + e.getMessage());
+				return;
+			}
 			jobs.add(new Job(unit, key, known, plan));
 			if (!plan.steps().isEmpty()) {
 				sql.append("-- ").append(unit.name()).append('\n').append(plan.sql()).append(";\n\n");

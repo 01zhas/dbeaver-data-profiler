@@ -211,6 +211,41 @@ class PushdownTest {
 		}
 	}
 
+	/** Same data, same options: the database and the loaded rows must draw the same chart. */
+	@ParameterizedTest
+	@EnumSource(Dialect.class)
+	void topNMatchesTheLocalChart(Dialect d) throws Exception {
+		try (Connection c = connect(d)) {
+			load(c, d);
+			try (Statement s = c.createStatement()) {
+				s.execute("INSERT INTO dp_t VALUES (7,'D',NULL,'2026-05-01'),(8,'E',5,'2026-05-01')");
+			}
+			Object[] city = { "A", "A", "B", "C", "C", null, "D", "E" };
+			Object[] amount = { 10, 20, 30, null, 40, 50, null, 5 };
+			for (var sort : Charts.Sort.values()) {
+				var spec = Spec.of(Type.BAR, Agg.SUM, Kind.STRING).with(null, sort, 3, false);
+				var db = DbCharts.plan(d, "dp_t", spec, d.quote("city"), d.quote("amount"), null, "city", "amount", false)
+						.run(new Recording(c));
+				var local = Charts.build(spec, city, amount, null, "city", "amount", () -> false);
+				assertEquals(local.points().stream().map(p -> p.label()).toList(), db.points().stream().map(p -> p.label()).toList(),
+						sort.name());
+			}
+		}
+	}
+
+	@Test
+	void topNNeedsAnAggregation() {
+		var spec = Spec.of(Type.BAR, Agg.NONE, Kind.STRING).with(null, Charts.Sort.BY_X, 3, true);
+		assertNotNull(Charts.problem(spec, Kind.NUMERIC, true));
+	}
+
+	@Test
+	void databaseScatterRefusesASeries() {
+		var spec = Spec.of(Type.SCATTER, Agg.NONE, Kind.NUMERIC);
+		assertThrows(Charts.Rejected.class,
+				() -> DbCharts.plan(Dialect.POSTGRESQL, "t", spec, "x", "y", "s", "x", "y", false));
+	}
+
 	@Test
 	void identifiersAreQuoted() {
 		assertEquals("\"a\"\"b\"", Dialect.POSTGRESQL.quote("a\"b"));

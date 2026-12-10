@@ -71,7 +71,11 @@ final class Suite {
 		log("# phase " + phase + "  " + System.getProperty("java.vm.name") + " " + System.getProperty("os.name") + " "
 				+ System.getProperty("os.arch"));
 		try {
-			main();
+			if (phase.equals("bench")) {
+				bench();
+			} else {
+				main();
+			}
 		} catch (Throwable t) {
 			fail("suite", t);
 		}
@@ -255,6 +259,50 @@ final class Suite {
 			check(queries("dp_sales") == before + 1, "a visual change queried the database");
 		});
 		shot("07-chart-database");
+
+		test("moving focus to the grid and back does not mark results stale", () -> {
+			tab("Profile");
+			scope("Loaded rows");
+			checkColumns("city");
+			preset("Uniqueness");
+			click("Run");
+			finished();
+			String before = statusLine();
+			for (int i = 0; i < 2; i++) {
+				viewer.getActivePresentation().getControl().setFocus();
+				pump(500);
+				button("Run").setFocus();
+				pump(500);
+			}
+			check(statusLine().equals(before), "focus changed the status to: " + statusLine());
+		});
+
+		test("two columns with the same label are analysed separately", () -> {
+			SQLEditor previous = editor;
+			ResultSetViewer previousViewer = viewer;
+			open("duplicates.sql");
+			execute(1);
+			openPanel();
+			scope("Loaded rows");
+			checkColumns("a", "a (2)");
+			preset("Uniqueness");
+			click("Run");
+			finished();
+			TableItem distinct = null;
+			for (TableItem item : results().getItems()) {
+				if (item.getText(0).equals("Distinct")) {
+					distinct = item;
+				}
+			}
+			check(distinct != null && distinct.getText(1).equals("1") && distinct.getText(2).equals("3"),
+					"distinct: " + (distinct == null ? null : distinct.getText(1) + " / " + distinct.getText(2)));
+			page.closeEditor(editor, false);
+			editor = previous;
+			viewer = previousViewer;
+			page.activate(editor);
+			pump(800);
+			openPanel();
+		});
 
 		test("a tall panel shows setup and results together; Expand opens a window", () -> {
 			tab("Profile");
@@ -534,6 +582,86 @@ final class Suite {
 			String text = Files.exists(log) ? new String(Files.readAllBytes(log), StandardCharsets.UTF_8) : "";
 			check(!text.contains("dev.dataprofiler.ui") && !text.contains("dev.dataprofiler.core"), "see eclipse log");
 		});
+	}
+
+	/** End-to-end times in the panel with 100,000 loaded rows, including how long the UI thread is held. */
+	private void bench() throws Exception {
+		acceptDriver();
+		test("load 100,000 rows into the grid", () -> {
+			open("big.sql");
+			execute(1);
+			display.timerExec(1500, () -> {
+				for (Shell s : display.getShells()) {
+					if (!s.isDisposed() && s.getText().equals("Read all rows")) {
+						find(s, c -> c instanceof Button b && b.getText().replace("&", "").equals("Yes"))
+								.forEach(c -> c.notifyListeners(SWT.Selection, new Event()));
+					}
+				}
+			});
+			viewer.readAllData();
+			waitFor(() -> viewer.getModel().getRowCount() == 100_000 && !viewer.isRefreshInProgress(), 120000,
+					"rows " + viewer.getModel().getRowCount());
+			openPanel();
+		});
+		measure("row count", "id", "Quick Count");
+		measure("distinct (int, 1000 values)", "k", "Uniqueness");
+		measure("completeness (string, all unique)", "s", "Completeness");
+		measure("numeric statistics", "id", "Numeric Statistics");
+		test("chart of 100,000 rows", () -> {
+			tab("Charts");
+			choose("X", "k");
+			choose("Chart", "Auto");
+			choose("Y", "(none)");
+			choose("Chart", "Bar");
+			choose("Aggregate", "COUNT(*)");
+			select(labelled("Order"), "Largest first");
+			widgets(Spinner.class).get(0).setSelection(20);
+			double[] held = new double[7], total = new double[7];
+			for (int i = 0; i < 7; i++) {
+				long t0 = System.nanoTime();
+				button("Refresh").notifyListeners(SWT.Selection, new Event());
+				held[i] = (System.nanoTime() - t0) / 1e6;
+				spin(() -> statusLine().startsWith("Local chart"));
+				total[i] = (System.nanoTime() - t0) / 1e6;
+				pump(300);
+			}
+			report("bar chart top 20", held, total);
+		});
+	}
+
+	private void measure(String name, String column, String preset) {
+		test("measure " + name, () -> {
+			tab("Profile");
+			checkColumns(column);
+			preset(preset);
+			double[] held = new double[7], total = new double[7];
+			for (int i = 0; i < 7; i++) {
+				long t0 = System.nanoTime();
+				button("Refresh").notifyListeners(SWT.Selection, new Event());
+				held[i] = (System.nanoTime() - t0) / 1e6;
+				spin(() -> !button("Cancel").isEnabled());
+				total[i] = (System.nanoTime() - t0) / 1e6;
+				pump(300);
+			}
+			report(name, held, total);
+		});
+	}
+
+	private void spin(BooleanSupplier done) {
+		long end = System.currentTimeMillis() + 30000;
+		while (!done.getAsBoolean()) {
+			check(System.currentTimeMillis() < end, "timeout: " + statusLine());
+			if (!display.readAndDispatch()) {
+				Thread.onSpinWait();
+			}
+		}
+	}
+
+	private void report(String name, double[] held, double[] total) {
+		java.util.Arrays.sort(held);
+		java.util.Arrays.sort(total);
+		log(String.format("INFO BENCH 100k %s: UI thread held median %.0f ms, max %.0f ms; result shown median %.0f ms, max %.0f ms", name,
+				held[3], held[6], total[3], total[6]));
 	}
 
 	// ----------------------------------------------------------------- DBeaver

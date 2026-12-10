@@ -65,10 +65,31 @@ final class Source {
 		return controller.getModel();
 	}
 
+	/** Changes when the rows, their order, edited cells, columns or filter change. Reads no unedited value. */
+	long fingerprint() {
+		ResultSetModel model = model();
+		long hash = 31L * model.getVisibleAttributes().hashCode() + String.valueOf(model.getDataFilter()).hashCode();
+		for (ResultSetRow row : model.getAllRows()) {
+			hash = 31 * hash + System.identityHashCode(row) + row.getState();
+			if (row.isChanged()) {
+				for (DBDAttributeBinding b : row.getChangedAttributes()) {
+					hash = 31 * hash + b.getOrdinalPosition() + String.valueOf(model.getCellValue(b, row)).hashCode();
+				}
+			}
+		}
+		return hash;
+	}
+
+	/** Names are unique: a repeated label gets a number, so results of two columns are never mixed up. */
 	List<Column> columns() {
 		List<Column> out = new ArrayList<>();
+		Set<String> used = new HashSet<>();
 		for (DBDAttributeBinding b : model().getVisibleAttributes()) {
-			out.add(new Column(b, b.getLabel(), kind(b.getDataKind())));
+			String name = b.getLabel();
+			for (int n = 2; !used.add(name); n++) {
+				name = b.getLabel() + " (" + n + ")";
+			}
+			out.add(new Column(b, name, kind(b.getDataKind())));
 		}
 		return out;
 	}
@@ -133,7 +154,7 @@ final class Source {
 	record Pushdown(Dialect dialect, DBPDataSource dataSource, DBCExecutionContext context, String connection, String table,
 			String query, DBDDataFilter filter, String problem) {
 
-		/** The FROM clause. Applying grid filters may need the monitor, so call this inside a job. */
+		/** The FROM clause. Applying grid filters may consult cached metadata. */
 		String source(DBRProgressMonitor monitor) throws Exception {
 			if (table != null) {
 				return table;
@@ -200,6 +221,10 @@ final class Source {
 
 	/** Column reference as it is written inside the generated SQL. */
 	static String reference(Pushdown p, Column column) {
+		// SQLite would read an unknown quoted name as a text constant and answer with confidence.
+		if (p.table() != null && column.binding().getEntityAttribute() == null) {
+			throw new IllegalStateException(column.name() + " is not a column of the table; use the full query result");
+		}
 		String name = p.table() != null ? column.binding().getName() : column.name();
 		return DBUtils.getQuotedIdentifier(p.dataSource(), name, true, true);
 	}

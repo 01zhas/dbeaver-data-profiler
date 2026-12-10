@@ -2,7 +2,6 @@ package dev.dataprofiler.db;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import dev.dataprofiler.core.Charts;
@@ -41,7 +40,12 @@ public final class DbCharts {
 		String yTitle = spec.agg() == Agg.COUNT_ROWS ? "Row count" : spec.agg() == Agg.NONE ? yName : spec.agg().label + "(" + yName + ")";
 		return switch (spec.type()) {
 		case HISTOGRAM -> histogram(d, source, spec, x, xName);
-		case SCATTER -> scatter(d, source, spec, x, y, xName, yName, sample);
+		case SCATTER -> {
+			if (series != null) {
+				throw new Charts.Rejected("A series on a scatter plot is only available for loaded rows");
+			}
+			yield scatter(d, source, spec, x, y, xName, yName, sample);
+		}
 		case BOX -> box(d, source, spec, x, y, xName, yName);
 		default -> grouped(d, source, spec, x, y, series, xName, yTitle);
 		};
@@ -85,10 +89,12 @@ public final class DbCharts {
 			throw new Charts.Rejected("A box plot from the database needs percentile functions, which " + d
 					+ " does not have. Use loaded rows.");
 		}
-		String group = x == null ? "" : x + " AS dp_x, ";
+		String key = x != null && spec.xKind() == Kind.TEMPORAL && spec.unit() != null ? d.bucket(x, spec.unit()) : x;
+		String group = x == null ? "" : key + " AS dp_x, ";
 		String sql = "SELECT " + group + "MIN(" + y + "), " + d.percentile(y, 0.25) + ", " + d.percentile(y, 0.5) + ", "
 				+ d.percentile(y, 0.75) + ", MAX(" + y + "), AVG(" + y + "), COUNT(" + y + ")\nFROM " + source
-				+ (x == null ? "" : "\nGROUP BY " + x + "\nORDER BY " + x + "\nLIMIT " + (spec.maxCategories() + 1));
+				+ (x == null || spec.includeNulls() ? "" : "\nWHERE " + x + " IS NOT NULL")
+				+ (x == null ? "" : "\nGROUP BY " + key + "\nORDER BY dp_x\nLIMIT " + (spec.maxCategories() + 1));
 		return new Plan(sql, runner -> {
 			List<Object[]> rows = runner.query(sql);
 			if (rows.size() > spec.maxCategories()) {
@@ -138,7 +144,10 @@ public final class DbCharts {
 		String key = spec.xKind() == Kind.TEMPORAL && spec.unit() != null ? d.bucket(x, spec.unit()) : x;
 		boolean raw = spec.agg() == Agg.NONE;
 		boolean byValue = spec.topN() > 0 || spec.sort() != Charts.Sort.BY_X;
-		String order = byValue ? "dp_y " + (spec.topN() > 0 || spec.sort() == Charts.Sort.BY_Y_DESC ? "DESC" : "ASC") + ", dp_x" : "dp_x";
+		boolean descending = spec.topN() > 0 || spec.sort() == Charts.Sort.BY_Y_DESC;
+		// PostgreSQL alone puts NULL first in descending order, which would fill "top N" with empty groups
+		String order = byValue ? "dp_y " + (descending ? "DESC" + (d == Dialect.POSTGRESQL ? " NULLS LAST" : "") : "ASC") + ", dp_x"
+				: "dp_x";
 		int limit = spec.topN() > 0 ? spec.topN() : spec.maxCategories() + 1;
 		String sql = "SELECT " + key + " AS dp_x, " + (series == null ? "" : series + " AS dp_s, ") + aggregate(d, spec.agg(), y)
 				+ " AS dp_y\nFROM " + source + (spec.includeNulls() ? "" : "\nWHERE " + x + " IS NOT NULL")
@@ -155,8 +164,8 @@ public final class DbCharts {
 				points.add(new Point(Values.display(r[0]), r[0], series == null ? "" : Values.display(r[1]), Values.decimal(r[v]), null));
 			}
 			// "largest N" is fetched in value order; show it in the order the user chose
-			if (spec.topN() > 0 && spec.sort() == Charts.Sort.BY_Y_ASC) {
-				Collections.reverse(points);
+			if (spec.topN() > 0) {
+				Charts.sort(points, spec.sort());
 			}
 			String note = spec.topN() > 0 && rows.size() == spec.topN() ? "top " + spec.topN() + " categories only" : "";
 			return new Data(points, List.of(), note, xName, yTitle);

@@ -146,7 +146,8 @@ public final class DbPlanner {
 				fields.put("distinct", "COUNT(DISTINCT " + c + ")");
 				fields.put("nonNull", "COUNT(" + c + ")");
 			}
-			case EMPTY -> fields.put("EMPTY", "SUM(CASE WHEN " + c + " = '' THEN 1 ELSE 0 END)");
+			// by length: MySQL's padding collations consider '   ' equal to ''
+			case EMPTY -> fields.put("EMPTY", "SUM(CASE WHEN " + d.length(c) + " = 0 THEN 1 ELSE 0 END)");
 			case BLANK -> fields.put("BLANK", "SUM(CASE WHEN " + d.blankCondition(c) + " THEN 1 ELSE 0 END)");
 			case MIN -> fields.put("MIN", "MIN(" + c + ")");
 			case MAX -> fields.put("MAX", "MAX(" + c + ")");
@@ -267,10 +268,15 @@ public final class DbPlanner {
 				String bucket = d.bucket(c, unit);
 				List<Result.Row> rows = new ArrayList<>();
 				for (Object[] row : runner.query("SELECT " + bucket + " AS dp_b, COUNT(*) AS dp_n\nFROM " + source + "\nWHERE " + c
-						+ " IS NOT NULL\nGROUP BY " + bucket + "\nORDER BY dp_b\nLIMIT 1000")) {
+						+ " IS NOT NULL\nGROUP BY " + bucket + "\nORDER BY dp_b\nLIMIT 1001")) {
 					rows.add(new Result.Row(Values.display(row[0]), number(row[1])));
 				}
-				return Map.of(Metric.HISTOGRAM, Result.table(Metric.HISTOGRAM, rows, "by " + unit.name().toLowerCase()));
+				String note = "by " + unit.name().toLowerCase();
+				if (rows.size() > 1000) {
+					rows.remove(1000);
+					note += "; first 1000 periods only, later ones are not shown";
+				}
+				return Map.of(Metric.HISTOGRAM, Result.table(Metric.HISTOGRAM, rows, note));
 			});
 		}
 		return new Step(metrics, range + ";\n-- then: COUNT(*) grouped into " + bins + " equal-width bins of that range", runner -> {

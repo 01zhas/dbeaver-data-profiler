@@ -109,13 +109,18 @@ class ChartsTest {
 	void onlyProvablySideEffectFreeSelectsMayRunAgain() {
 		for (String ok : List.of("select 1", "SELECT a, b FROM t WHERE x > 1 ORDER BY a LIMIT 10;",
 				"with c as (select * from t) select * from c join d on c.id = d.id", "select a from t union select a from u",
-				"select ':not a parameter' as s, '?' from t -- trailing comment ?")) {
+				"select ':not a parameter' as s, '?' from t -- trailing comment ?", "select lo_price, nextval_id from t", "select 'for update' as note from t")) {
 			assertNull(QuerySafety.problem(ok), ok);
 		}
 		for (String bad : List.of("delete from t", "update t set a = 1", "insert into t values (1)", "drop table t",
 				"select 1; delete from t", "select * from t for update", "select * into backup from t",
 				"with d as (delete from t returning *) select * from d", "select nextval('s')", "select * from t where a = ?",
-				"select * from t where a = :a", "select * from t where a = ${x}", "call proc()", "this is not sql", "")) {
+				"select * from t where a = :a", "select * from t where a = ${x}", "call proc()", "this is not sql", "",
+				"select * from (select * from t for update) x", "select * from t where id in (select id from u for update)",
+				"select * from t for share", "select * from t lock in share mode", "select * from t /*! for update */",
+				"select \"nextval\"('s')", "select `get_lock`('a', 10)", "select pg_advisory_xact_lock(1)",
+				"select pg_try_advisory_lock(1)", "select lo_unlink(1)", "select public.nextval('s')", "select @x := 1",
+				"select 1 --1 into outfile '/tmp/x'", "select 'x\\' /*' into outfile '/tmp/x' -- */")) {
 			assertNotNull(QuerySafety.problem(bad), bad);
 		}
 	}
