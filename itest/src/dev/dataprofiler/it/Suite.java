@@ -215,6 +215,26 @@ final class Suite {
 			check(value("Row count").equals("1000"), value("Row count"));
 		});
 
+		test("a filtered query result is profiled with the grid's filter, assembled off the UI thread", () -> {
+			var filter = new org.jkiss.dbeaver.model.data.DBDDataFilter(viewer.getModel().getDataFilter());
+			filter.setWhere("id <= 100");
+			viewer.refreshWithFilter(filter);
+			waitFor(() -> !viewer.isRefreshInProgress() && viewer.getModel().getRowCount() == 100, 30000, "filtered grid");
+			pump(800);
+			scope("Full query result");
+			preset("Quick Count");
+			String[] seen = new String[1];
+			dialog(true, seen);
+			click("Run");
+			waitFor(() -> seen[0] != null, 15000, "no confirmation: " + statusLine());
+			finished();
+			check(seen[0].contains("id <= 100"), "filter missing from the SQL shown: " + seen[0]);
+			check(value("Row count").equals("100"), value("Row count"));
+			viewer.refreshWithFilter(new org.jkiss.dbeaver.model.data.DBDDataFilter());
+			waitFor(() -> !viewer.isRefreshInProgress() && viewer.getModel().getRowCount() > 100, 30000, "unfiltered grid");
+			pump(800);
+		});
+
 		test("local chart: no SQL, bar to pie reuses data", () -> {
 			tab("Charts");
 			long before = queries("dp_sales");

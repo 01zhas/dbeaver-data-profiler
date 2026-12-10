@@ -170,6 +170,34 @@ final class Execution {
 		}
 	}
 
+	/**
+	 * Hands the FROM clause of a database run to {@code ready}, on the UI thread. Adding the grid's filters to a query
+	 * may read metadata from the database, so that case runs as a cancellable job; otherwise it is immediate.
+	 */
+	void prepare(Source.Pushdown pushdown, int timeoutSeconds, java.util.function.Consumer<String> ready,
+			java.util.function.Consumer<String> failed) {
+		if (pushdown.filter() == null) {
+			String from;
+			try {
+				from = pushdown.source(new org.jkiss.dbeaver.model.runtime.VoidProgressMonitor());
+			} catch (Exception e) {
+				failed.accept(e.getMessage());
+				return;
+			}
+			ready.accept(from);
+			return;
+		}
+		String[] from = new String[1];
+		start("Data Profiler: prepare query", timeoutSeconds, context -> from[0] = pushdown.source(context.monitor),
+				(outcome, message, millis) -> {
+					if (outcome == Outcome.DONE) {
+						ready.accept(from[0]);
+					} else {
+						failed.accept(outcome == Outcome.TIMED_OUT ? "timed out" : outcome == Outcome.CANCELLED ? "cancelled" : message);
+					}
+				});
+	}
+
 	/** Asks the running job to stop and reports it as cancelled; later messages from it are ignored. */
 	boolean cancel() {
 		Job running = job;

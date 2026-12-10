@@ -31,7 +31,6 @@ import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
-import org.jkiss.dbeaver.model.runtime.VoidProgressMonitor;
 import org.jkiss.dbeaver.ui.controls.resultset.ResultSetRow;
 
 import dev.dataprofiler.core.Kind;
@@ -504,13 +503,18 @@ final class ProfileView {
 			status(p.problem() + ".");
 			return;
 		}
-		String from;
-		try {
-			from = p.source(new VoidProgressMonitor());
-		} catch (Exception e) {
-			status("Cannot run on the database: " + e.getMessage());
-			return;
-		}
+		status("Preparing…");
+		execution.prepare(p, timeout.getSelection(), from -> {
+			cancel.setEnabled(false);
+			runDatabase(scope, units, metrics, p, from);
+		}, why -> {
+			cancel.setEnabled(false);
+			status("Cannot run on the database: " + why);
+		});
+		cancel.setEnabled(execution.running());
+	}
+
+	private void runDatabase(Source.Scope scope, List<Unit> units, Set<Metric> metrics, Source.Pushdown p, String from) {
 		record Job(Unit unit, String key, Map<Metric, Result> known, DbPlanner.Plan plan) {
 		}
 		List<Job> jobs = new ArrayList<>();
@@ -543,6 +547,7 @@ final class ProfileView {
 		if (sql.length() > 0 && !Confirm.run(root.getShell(), p, scope,
 				String.join(", ", units.stream().map(Unit::name).toList()),
 				"Metrics: " + String.join(", ", metrics.stream().map(m -> m.label).toList()), sql.toString(), timeout.getSelection())) {
+			status("Cancelled; no query was sent.");
 			return;
 		}
 		begin(scope, units, metrics);

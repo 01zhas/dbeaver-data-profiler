@@ -22,7 +22,6 @@ import org.eclipse.swt.widgets.TableItem;
 import org.jfree.chart.ChartMouseEvent;
 import org.jfree.chart.ChartMouseListener;
 import org.jfree.chart.swt.ChartComposite;
-import org.jkiss.dbeaver.model.runtime.VoidProgressMonitor;
 import org.jkiss.dbeaver.ui.controls.resultset.ResultSetRow;
 
 import dev.dataprofiler.core.Charts;
@@ -416,10 +415,21 @@ final class ChartsView {
 			status(p.problem() + ".");
 			return;
 		}
+		status("Preparing…");
+		execution.prepare(p, Ui.preferences().getInt("timeout", 30), from -> {
+			cancel.setEnabled(false);
+			runDatabase(scope, spec, x, y, series, p, from);
+		}, why -> {
+			cancel.setEnabled(false);
+			status("Cannot run on the database: " + why);
+		});
+		cancel.setEnabled(execution.running());
+	}
+
+	private void runDatabase(Source.Scope scope, Charts.Spec spec, Source.Column x, Source.Column y, Source.Column series,
+			Source.Pushdown p, String from) {
 		DbCharts.Plan plan;
-		String from;
 		try {
-			from = p.source(new VoidProgressMonitor());
 			plan = DbCharts.plan(p.dialect(), from, spec, Source.reference(p, x), y == null ? null : Source.reference(p, y),
 					series == null ? null : Source.reference(p, series), x.name(), y == null ? null : y.name(), sample.getSelection());
 		} catch (Exception e) {
@@ -433,6 +443,7 @@ final class ChartsView {
 		int seconds = Ui.preferences().getInt("timeout", 30);
 		if (!Confirm.run(root.getShell(), p, scope, x.name() + (y == null ? "" : ", " + y.name()),
 				"Chart: " + spec.type().label + ", " + spec.agg().label, plan.sql(), seconds)) {
+			status("Cancelled; no query was sent.");
 			return;
 		}
 		Built[] result = new Built[1];

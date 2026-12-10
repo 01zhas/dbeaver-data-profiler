@@ -216,7 +216,7 @@ final class Source {
 				return Pushdown.refused("The result has two columns named " + b.getLabel() + "; give them different aliases");
 			}
 		}
-		return new Pushdown(dialect, dataSource, context, connection, null, query, filtered ? filter : null, null);
+		return new Pushdown(dialect, dataSource, context, connection, null, query, filtered ? new DBDDataFilter(filter) : null, null);
 	}
 
 	/** Column reference as it is written inside the generated SQL. */
