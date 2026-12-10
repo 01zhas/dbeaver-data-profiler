@@ -1236,7 +1236,9 @@ final class Suite {
 
 	private void shot(String name) {
 		try {
-			pump(300);
+			// park the pointer so that no tooltip covers the picture
+			new ProcessBuilder("xdotool", "mousemove", "1598", "998").inheritIO().start().waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
+			pump(700);
 			new ProcessBuilder("scrot", "-o", out.resolve("shot-" + name + ".png").toString()).inheritIO().start().waitFor(10,
 					java.util.concurrent.TimeUnit.SECONDS);
 		} catch (IOException | InterruptedException e) {

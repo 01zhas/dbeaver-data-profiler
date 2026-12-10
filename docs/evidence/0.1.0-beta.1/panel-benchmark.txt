@@ -1,0 +1,7 @@
+Real DBeaver CE 26.2.4 (Linux aarch64 container on Apple M3 Pro, Xvfb), 100,000 rows loaded in the grid, 7 runs each, Xmx3g.
+Taken before the review fixes of commit 56e91b1.
+BENCH 100k row count: UI thread held median 27 ms, max 72 ms; result shown median 47 ms, max 569 ms
+BENCH 100k distinct (int, 1000 values): UI thread held median 20 ms, max 152 ms; result shown median 37 ms, max 274 ms
+BENCH 100k completeness (string, all unique): UI thread held median 16 ms, max 23 ms; result shown median 28 ms, max 52 ms
+BENCH 100k numeric statistics: UI thread held median 15 ms, max 21 ms; result shown median 34 ms, max 116 ms
+BENCH 100k bar chart top 20: UI thread held median 16 ms, max 40 ms; result shown median 43 ms, max 182 ms

@@ -1,0 +1,52 @@
+# phase main  OpenJDK 64-Bit Server VM Linux aarch64
+INFO dismissed the SQL Ghost Text welcome
+PASS SQL editor result loads (3508 ms)
+INFO panel open 156 ms (rows 200)
+PASS opening the panel sends no query and computes nothing (4284 ms)
+PASS local row count, then distinct: only the new metric is computed, no SQL (1660 ms)
+PASS local numeric statistics match hand-computed values (741 ms)
+PASS two columns are compared side by side with a distribution (739 ms)
+INFO short panel Point {230, 220}, results table Point {222, 87}
+PASS a short panel shows results full height and can go back to setup (594 ms)
+PASS fetching more rows marks results stale and does not recompute (1737 ms)
+PASS database scope shows the SQL first; Cancel in the dialog sends nothing (2766 ms)
+PASS database profile of the whole table (2225 ms)
+PASS repeating a database profile uses the cache (1125 ms)
+PASS full query result keeps the query's own shape (1810 ms)
+INFO Local chart of 400 loaded rows in 4 ms
+INFO chart ChartCompositeRectangle {0, 0, 222, 42} < CompositeRectangle {4, 2, 222, 42} < CompositeRectangle {0, 0, 230, 46} < SashFormRectangle {0, 150, 230, 46} < CompositeRectangle {0, 24, 230, 196} <  | canvas Rectangle {0, 0, 222, 42} visible=true paints=1
+INFO chart ChartCompositeRectangle {0, 0, 757, 97} < CompositeRectangle {4, 2, 757, 97} < CompositeRectangle {0, 0, 765, 101} < SashFormRectangle {0, 95, 765, 101} < CompositeRectangle {0, 24, 765, 196} <  | canvas Rectangle {0, 0, 757, 97} visible=true paints=1
+PASS local chart: no SQL, bar to pie reuses data (8713 ms)
+PASS database chart aggregates in the database (4785 ms)
+PASS moving focus to the grid and back does not mark results stale (3564 ms)
+INFO panel open 3 ms (rows 3)
+INFO panel open 7 ms (rows 400)
+PASS two columns with the same label are analysed separately (5974 ms)
+PASS a tall panel shows setup and results together; Expand opens a window (5350 ms)
+INFO chart ChartCompositeRectangle {0, 0, 757, 253} < CompositeRectangle {4, 2, 757, 253} < CompositeRectangle {0, 239, 765, 257} < SashFormRectangle {0, 95, 765, 496} < CompositeRectangle {0, 24, 765, 591} <  | canvas Rectangle {0, 0, 757, 253} visible=true paints=1
+INFO drill-down listed 100 rows
+PASS charts: histogram, box, scatter and drill-down to loaded rows by a real click (15452 ms)
+PASS selected rows: only the rows selected in the grid are analysed (7659 ms)
+PASS copy, CSV export and PNG export (11010 ms)
+INFO narrow panel width 169
+PASS narrow panel keeps its controls usable (3154 ms)
+PASS dark theme (8098 ms)
+INFO panel open 4 ms (rows 200)
+INFO cancel acknowledged in 51 ms
+PASS timeout and cancel stop a slow database query (16628 ms)
+INFO panel open 15 ms (rows 200)
+PASS table data editor: the panel works and analyses the entire table (6359 ms)
+INFO panel open 3 ms (rows 5)
+INFO database scope while disconnected: Not connected.
+PASS loaded rows can be analysed with the database disconnected (11885 ms)
+INFO panel open 7 ms (rows 5)
+PASS a second editor has its own panel and results (6646 ms)
+INFO panel open 6 ms (rows 5)
+INFO panel open 9 ms (rows 5)
+INFO panel open 3 ms (rows 5)
+INFO panel open 3 ms (rows 5)
+INFO panel open 3 ms (rows 5)
+INFO leak reports from other code: 0
+PASS no SWT resources leak over repeated panels and charts (27721 ms)
+PASS no errors from the plug-in in the log (0 ms)
+# DONE failures=0
