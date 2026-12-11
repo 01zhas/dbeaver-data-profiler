@@ -56,7 +56,8 @@ case "$RUNNER_OS" in
     dbeaver="$stage/DBeaver.app/Contents/Eclipse"
     ;;
   Windows)
-    unzip -q "$archive_dir/$file" -d "$stage"
+    # unzip is not on every windows-2025 image; native Python needs Windows paths.
+    python3 -m zipfile -e "$(cygpath -w "$archive_dir/$file")" "$(cygpath -w "$stage")"
     dbeaver="$(cygpath -am "$stage/dbeaver")"
     ;;
 esac
