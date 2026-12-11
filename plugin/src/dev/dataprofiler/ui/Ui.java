@@ -13,11 +13,13 @@ import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.layout.RowLayout;
+import org.eclipse.swt.layout.RowData;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
 
 /** Small layout helpers shared by the two views. */
@@ -29,10 +31,10 @@ final class Ui {
 	static Composite grid(Composite parent, int columns) {
 		Composite c = new Composite(parent, SWT.NONE);
 		GridLayout layout = new GridLayout(columns, false);
-		layout.marginWidth = 4;
-		layout.marginHeight = 2;
-		layout.verticalSpacing = 3;
-		layout.horizontalSpacing = 6;
+		layout.marginWidth = 8;
+		layout.marginHeight = 8;
+		layout.verticalSpacing = 8;
+		layout.horizontalSpacing = 8;
 		c.setLayout(layout);
 		return c;
 	}
@@ -44,7 +46,7 @@ final class Ui {
 		layout.wrap = true;
 		layout.center = true;
 		layout.marginLeft = layout.marginRight = layout.marginTop = layout.marginBottom = 0;
-		layout.spacing = 4;
+		layout.spacing = 8;
 		c.setLayout(layout);
 		c.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, span, 1));
 		return c;
@@ -65,9 +67,88 @@ final class Ui {
 	static Button button(Composite parent, String text, String tooltip, Consumer<Button> action) {
 		Button b = new Button(parent, SWT.PUSH);
 		b.setText(text);
+		if (parent.getLayout() instanceof RowLayout) {
+			b.setLayoutData(new RowData(Math.max(40, b.computeSize(SWT.DEFAULT, SWT.DEFAULT).x), 40));
+		} else {
+			minimumButton(b);
+		}
 		b.setToolTipText(tooltip);
 		b.addListener(SWT.Selection, e -> action.accept(b));
 		return b;
+	}
+
+	static void minimumButton(Button button) {
+		GridData data = button.getLayoutData() instanceof GridData existing ? existing : new GridData();
+		data.widthHint = Math.max(40, button.computeSize(SWT.DEFAULT, SWT.DEFAULT).x);
+		data.heightHint = 40;
+		button.setLayoutData(data);
+	}
+
+	/** One feedback region for the metrics or chart, above its output. */
+	static final class Feedback {
+		private final Composite area;
+		private final Label message;
+		private final Composite skeleton;
+		private final Button action;
+		private final Runnable start;
+		private final Runnable retry;
+		private final String actionLabel;
+		private boolean failed;
+
+		Feedback(Composite parent, String actionLabel, Runnable start, Runnable retry) {
+			this.actionLabel = actionLabel;
+			this.start = start;
+			this.retry = retry;
+			area = grid(parent, 1);
+			area.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+			message = wrapped(area, 1);
+			skeleton = grid(area, 1);
+			skeleton.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+			ProgressBar progress = new ProgressBar(skeleton, SWT.INDETERMINATE);
+			progress.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+			for (int width : new int[] {160, 112, 144}) {
+				Label placeholder = new Label(skeleton, SWT.NONE);
+				placeholder.setBackground(parent.getDisplay().getSystemColor(SWT.COLOR_WIDGET_LIGHT_SHADOW));
+				var size = new GridData(SWT.LEFT, SWT.CENTER, false, false);
+				size.widthHint = width;
+				size.heightHint = 8;
+				placeholder.setLayoutData(size);
+			}
+			action = button(area, actionLabel, null, b -> {
+				if (failed) retry.run();
+				else start.run();
+			});
+			empty("No results yet.");
+		}
+
+		void empty(String text) { update(text, false, true, false); }
+		void loading(String text) { update(text, true, false, false); }
+		void error(String text) { update(text, false, true, true); }
+		void success() { update("", false, false, false); }
+
+		private void update(String text, boolean loading, boolean actionable, boolean error) {
+			failed = error;
+			message.setText(text);
+			action.setText(error ? "Retry" : actionLabel);
+			minimumButton(action);
+			show(skeleton, loading);
+			show(action, actionable);
+			show(area, !text.isEmpty());
+			area.getParent().layout(true, true);
+		}
+	}
+
+	static Composite advanced(Composite parent, Runnable relayout) {
+		Composite buttons = row(parent, 2);
+		Composite content = grid(parent, 2);
+		button(buttons, "Advanced options", "Show or hide extra settings", b -> {
+			show(content, !content.getVisible());
+			parent.layout(true, true);
+			relayout.run();
+		});
+		content.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1));
+		show(content, false);
+		return content;
 	}
 
 	static Label wrapped(Composite parent, int span) {
@@ -120,8 +201,7 @@ final class Ui {
 	}
 
 	/**
-	 * Setup above, output below. In a short panel both would be unusable, so only one of them is shown,
-	 * Run switches to the output and the toggle button goes back.
+	 * Run gives the results the full pane. Setup restores the split when both sections fit.
 	 */
 	static final class Split {
 		private static final int BOTH_FIT = 460;
@@ -151,8 +231,8 @@ final class Ui {
 
 		private void apply() {
 			boolean small = sash.getClientArea().height < BOTH_FIT;
-			sash.setMaximizedControl(small ? showOutput ? output : setup : null);
-			toggle.setEnabled(small);
+			sash.setMaximizedControl(showOutput ? output : small ? setup : null);
+			toggle.setEnabled(true);
 			toggle.setText(showOutput ? "Setup" : "Results");
 		}
 	}
@@ -177,9 +257,15 @@ final class Ui {
 		Shell shell = new Shell(owner.getShell(), SWT.SHELL_TRIM);
 		shell.setText(title);
 		GridLayout layout = new GridLayout();
-		layout.marginWidth = layout.marginHeight = 6;
+		layout.marginWidth = layout.marginHeight = 8;
 		shell.setLayout(layout);
-		shell.setSize(900, 600);
+		shell.setSize(896, 600);
+		shell.addListener(SWT.Traverse, event -> {
+			if (event.detail == SWT.TRAVERSE_ESCAPE) {
+				event.doit = false;
+				shell.close();
+			}
+		});
 		return shell;
 	}
 }

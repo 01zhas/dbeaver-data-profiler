@@ -50,6 +50,7 @@ final class ChartsView {
 	private final Spinner top;
 	private final Button nulls, sample, cancel;
 	private final Label status;
+	private final Ui.Feedback feedback;
 	private final Composite chartArea;
 	private final Composite drill;
 	private final Table drillTable;
@@ -81,7 +82,7 @@ final class ChartsView {
 		Composite actionsRow = Ui.row(header, 2);
 		Ui.button(actionsRow, "Build chart", "Compute and draw", b -> build(false));
 		cancel = Ui.button(actionsRow, "Cancel", "Stop", b -> stop());
-		Button toggle = Ui.button(actionsRow, "Results", "Switch between setup and chart", b -> {
+		Button toggle = Ui.button(actionsRow, "Results", "Switch between setup and results", b -> {
 		});
 		Ui.button(actionsRow, "Expand", "Show the chart in a larger window", b -> expand());
 		status = Ui.wrapped(header, 2);
@@ -111,13 +112,14 @@ final class ChartsView {
 			typeCombo.add(t.label);
 		}
 		typeCombo.select(0);
-		seriesCombo = Ui.combo(config, "Series", "Optional second grouping, shown as separate series");
-		sortCombo = Ui.combo(config, "Order", "Order of categories");
+		Composite advanced = Ui.advanced(config, this::relayout);
+		seriesCombo = Ui.combo(advanced, "Series", "Optional second grouping, shown as separate series");
+		sortCombo = Ui.combo(advanced, "Order", "Order of categories");
 		for (Sort s : Sort.values()) {
 			sortCombo.add(s.label);
 		}
 		sortCombo.select(0);
-		Composite options = Ui.row(config, 2);
+		Composite options = Ui.row(advanced, 2);
 		new Label(options, SWT.NONE).setText("Top N");
 		top = new Spinner(options, SWT.BORDER);
 		top.setValues(0, 0, 500, 0, 1, 10);
@@ -129,7 +131,7 @@ final class ChartsView {
 		sample = new Button(options, SWT.CHECK);
 		sample.setText("Random sample");
 		sample.setToolTipText("Database scatter plot only: draw a random 20,000 rows instead of refusing; the chart is labelled");
-		Composite buttons = Ui.row(config, 2);
+		Composite buttons = Ui.row(advanced, 2);
 		Ui.button(buttons, "Refresh", "Recompute, ignoring cached data", b -> build(true));
 		Ui.button(buttons, "PNG…", "Save the chart as an image", b -> png());
 		Ui.button(buttons, "Copy data", "Copy the chart's data as tab-separated text", b -> {
@@ -139,6 +141,7 @@ final class ChartsView {
 		});
 
 		Composite bottom = Ui.grid(sash, 1);
+		feedback = new Ui.Feedback(bottom, "Build chart", () -> build(false), () -> build(true));
 		chartArea = new Composite(bottom, SWT.NONE);
 		chartArea.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 		chartArea.setLayout(new FillLayout());
@@ -337,6 +340,7 @@ final class ChartsView {
 				execution.cancel();
 				cancel.setEnabled(false);
 				status("Cancelled: the selection changed.");
+				feedback.empty("The selection changed. Build the chart again.");
 			}
 			if (shownKey == null || !shownKey.contains("|SELECTED|")) {
 				return;
@@ -345,7 +349,7 @@ final class ChartsView {
 			revision++;
 			cache.clear();
 		}
-		execution.cancel();
+		if (execution.cancel()) feedback.empty("The data changed. Build the chart again.");
 		cancel.setEnabled(false);
 		if (shown != null) {
 			showDrill(false);
@@ -357,6 +361,7 @@ final class ChartsView {
 
 	private void stop() {
 		if (execution.cancel()) {
+			feedback.empty("Build the chart again when ready.");
 			status(scope().database ? "Cancel requested. The database may still be finishing the query." : "Cancelled.");
 		}
 		cancel.setEnabled(false);
@@ -369,6 +374,7 @@ final class ChartsView {
 		String problem = x == null ? "Choose an X field" : Charts.problem(spec, y == null ? null : y.kind(), y != null);
 		if (problem != null) {
 			status(problem + ".");
+			feedback.empty(problem + ". Open Setup to choose fields.");
 			return;
 		}
 		if (execution.running()) {
@@ -401,6 +407,8 @@ final class ChartsView {
 		Object[] ss = series == null ? null : source.values(series, rows);
 		Built[] result = new Built[1];
 		status("Running…");
+		feedback.loading("Building chart…");
+		split.showOutput();
 		execution.start("Data Profiler chart", 0, context -> {
 			Charts.Data data = Charts.build(spec, xs, ys, ss, x.name(), y == null ? null : y.name(), context.cancelled());
 			result[0] = new Built(spec.type(), data, rows,
@@ -416,12 +424,15 @@ final class ChartsView {
 			return;
 		}
 		status("Preparing…");
+		feedback.loading("Preparing database query…");
+		split.showOutput();
 		execution.prepare(p, Ui.preferences().getInt("timeout", 30), from -> {
 			cancel.setEnabled(false);
 			runDatabase(scope, spec, x, y, series, p, from);
 		}, why -> {
 			cancel.setEnabled(false);
 			status("Cannot run on the database: " + why);
+			feedback.error("Check the database connection or scope, then retry.");
 		});
 		cancel.setEnabled(execution.running());
 	}
@@ -444,10 +455,13 @@ final class ChartsView {
 		if (!Confirm.run(root.getShell(), p, scope, x.name() + (y == null ? "" : ", " + y.name()),
 				"Chart: " + spec.type().label + ", " + spec.agg().label, plan.sql(), seconds)) {
 			status("Cancelled; no query was sent.");
+			feedback.empty("Run when you are ready.");
 			return;
 		}
 		Built[] result = new Built[1];
 		status("Running…");
+		feedback.loading("Building chart…");
+		split.showOutput();
 		execution.start("Data Profiler chart: database", seconds, context -> {
 			Charts.Data data = plan.run(context.runner(p.context(), seconds));
 			result[0] = new Built(spec.type(), data, List.of(), "Database chart of " + p.connection());
@@ -479,6 +493,8 @@ final class ChartsView {
 			boolean empty = built.data().points().isEmpty() && built.data().boxes().isEmpty();
 			status((empty ? "No data to draw. " : "") + built.where() + String.format(" in %,d ms", millis) + note(built));
 		} else {
+			if (outcome == Execution.Outcome.CANCELLED) feedback.empty("Build the chart again when ready.");
+			else feedback.error("The chart could not finish. Check the status above and retry.");
 			status(outcome == Execution.Outcome.TIMED_OUT ? "Timed out; a cancel was sent to the database."
 					: outcome == Execution.Outcome.CANCELLED ? "Cancelled." : message);
 		}
@@ -491,9 +507,12 @@ final class ChartsView {
 			rendered = ChartRenderer.render(type, built.data(), chartArea);
 		} catch (Charts.Rejected e) {
 			status(e.getMessage() + ".");
+			feedback.error("This chart could not be drawn. Check the fields and retry.");
 			return;
 		}
 		shown = built;
+		if (built.data().points().isEmpty() && built.data().boxes().isEmpty()) feedback.empty("No data to draw. Change the fields or scope and try again.");
+		else feedback.success();
 		split.showOutput();
 		for (var child : chartArea.getChildren()) {
 			child.dispose();

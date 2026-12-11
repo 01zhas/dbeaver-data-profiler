@@ -70,6 +70,7 @@ final class ProfileView {
 	private final Button cancel;
 	private final Spinner timeout;
 	private final Label status;
+	private final Ui.Feedback feedback;
 	private final Table results;
 	private final Table distribution;
 	private Ui.Split split;
@@ -114,7 +115,8 @@ final class ProfileView {
 		presetCombo = Ui.combo(config, "Preset", "A starting selection of metrics");
 		metricTree = new Tree(config, SWT.CHECK | SWT.BORDER | SWT.V_SCROLL);
 		metricTree.setLayoutData(hint(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1), 170));
-		Composite buttons = Ui.row(config, 2);
+		Composite advanced = Ui.advanced(config, this::relayout);
+		Composite buttons = Ui.row(advanced, 2);
 		Ui.button(buttons, "Refresh", "Recompute, ignoring cached results", b -> start(true));
 		Ui.button(buttons, "Save preset…", "Save the checked metrics under a name", b -> savePreset());
 		new Label(buttons, SWT.NONE).setText("Timeout s");
@@ -124,6 +126,7 @@ final class ProfileView {
 		timeout.addListener(SWT.Modify, e -> Ui.preferences().putInt("timeout", timeout.getSelection()));
 
 		Composite bottom = Ui.grid(sash, 1);
+		feedback = new Ui.Feedback(bottom, "Run profile", () -> start(false), () -> start(true));
 		results = new Table(bottom, SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI);
 		results.setHeaderVisible(true);
 		results.setLinesVisible(true);
@@ -504,12 +507,15 @@ final class ProfileView {
 			return;
 		}
 		status("Preparing…");
+		feedback.loading("Preparing database query…");
+		split.showOutput();
 		execution.prepare(p, timeout.getSelection(), from -> {
 			cancel.setEnabled(false);
 			runDatabase(scope, units, metrics, p, from);
 		}, why -> {
 			cancel.setEnabled(false);
 			status("Cannot run on the database: " + why);
+			feedback.error("Check the database connection or scope, then retry.");
 		});
 		cancel.setEnabled(execution.running());
 	}
@@ -548,6 +554,7 @@ final class ProfileView {
 				String.join(", ", units.stream().map(Unit::name).toList()),
 				"Metrics: " + String.join(", ", metrics.stream().map(m -> m.label).toList()), sql.toString(), timeout.getSelection())) {
 			status("Cancelled; no query was sent.");
+			feedback.empty("Run when you are ready.");
 			return;
 		}
 		begin(scope, units, metrics);
@@ -594,6 +601,7 @@ final class ProfileView {
 		columns();
 		render();
 		status("Running…");
+		feedback.loading("Calculating metrics…");
 		split.showOutput();
 	}
 
@@ -605,7 +613,11 @@ final class ProfileView {
 	private void finished(Execution.Outcome outcome, String message, String done) {
 		cancel.setEnabled(false);
 		switch (outcome) {
-		case DONE -> status(done);
+		case DONE -> {
+			status(done);
+			if (shown.isEmpty()) feedback.empty("No metrics were returned.");
+			else feedback.success();
+		}
 		case CANCELLED -> {
 			markUnfinished(Result.Status.CANCELLED);
 			status("Cancelled.");
@@ -622,6 +634,8 @@ final class ProfileView {
 	}
 
 	private void markUnfinished(Result.Status s) {
+		if (s == Result.Status.CANCELLED) feedback.empty("Run again to refresh the results.");
+		else feedback.error("The analysis could not finish. Check the status above and retry.");
 		pendingText = label(s);
 		render();
 	}
