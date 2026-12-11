@@ -10,6 +10,10 @@ Needs JDK 21, an installed DBeaver CE (compile input only) and the JUnit 5 jars 
 
 `SQLITE_JAR` enables the SQLite tests. `PG_URL`, `MYSQL_URL`, `STARROCKS_URL` (with `PG_JDBC`, `MYSQL_JDBC` jars) enable the same tests against disposable servers.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request: `./build.sh test` (with SQLite) and `tools/package.sh` against the pinned DBeaver CE 26.2.4 on Ubuntu, then a p2 install, uninstall and reinstall of the built update site on Ubuntu, macOS and Windows (`tools/p2-smoke.py`). Run it manually with a release tag to check the published assets and their checksums. With `DBEAVER_DIR` set, `tools/package.sh` runs the p2 publisher from that DBeaver instead of Docker. The integration suite below is not in CI yet.
+
 ## Package and integration test
 
 Both need Docker, a DBeaver CE Linux tarball (`DBEAVER_TGZ`), a Linux JDK 21 (`QA_LINUX_JDK`) and an image with Xvfb, openbox, xdotool, scrot and Python (`QA_IMAGE`). The defaults point at the maintainer's local copies; set the variables for yours.

@@ -1,0 +1,14 @@
+name: Data Profiler test runtime
+description: Java 21, Python and the pinned DBeaver CE distribution (exports DBEAVER_DIR, DBEAVER_PLUGIN_DIR, SQLITE_JAR)
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+      with:
+        distribution: temurin
+        java-version: '21'
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: '3.12'
+    - shell: bash
+      run: bash .github/actions/dbeaver-runtime/install.sh
