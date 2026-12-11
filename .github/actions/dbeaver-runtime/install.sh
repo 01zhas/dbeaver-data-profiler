@@ -2,7 +2,8 @@
 # Pinned DBeaver CE (SHA256 checked) for build input and install smoke; same pins as SQL Ghost Text.
 set -euo pipefail
 
-archive_dir="$(mktemp -d)"
+archive_dir="${DBEAVER_CACHE:-$(mktemp -d)}"
+mkdir -p "$archive_dir"
 stage="$(mktemp -d)"
 distribution="dbeaver-ce-26.2.4"
 case "$RUNNER_OS/$RUNNER_ARCH" in
@@ -37,7 +38,8 @@ if digest.hexdigest() != sys.argv[2]:
 PY
 }
 
-curl --fail --location --silent --show-error --retry 3 \
+# Cached by action.yml. Downloads from runners can answer 429 (rate limit): curl retries with exponential backoff.
+[[ -f "$archive_dir/$file" ]] || curl --fail --location --silent --show-error --retry 8 \
   "https://github.com/dbeaver/dbeaver/releases/download/26.2.4/$file" -o "$archive_dir/$file"
 verify "$archive_dir/$file" "$checksum"
 
@@ -61,7 +63,7 @@ esac
 
 maven=https://repo.maven.apache.org/maven2
 sqlite="$archive_dir/sqlite-jdbc-3.54.1.0.jar"
-curl --fail --location --silent --show-error --retry 3 \
+[[ -f "$sqlite" ]] || curl --fail --location --silent --show-error --retry 8 \
   "$maven/org/xerial/sqlite-jdbc/3.54.1.0/sqlite-jdbc-3.54.1.0.jar" -o "$sqlite"
 verify "$sqlite" f8dce420a6016278497f4f0560f65602b9db858de141b541cf91a4644ebe4639
 if [[ "$RUNNER_OS" == Windows ]]; then sqlite="$(cygpath -am "$sqlite")"; fi
