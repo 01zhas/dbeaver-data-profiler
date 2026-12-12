@@ -30,6 +30,9 @@ public final class Values {
 		if (v instanceof Integer || v instanceof Short || v instanceof Byte) {
 			return ((Number) v).longValue();
 		}
+		if (v instanceof Float f && Float.isFinite(f)) {
+			return normalize(new BigDecimal(Float.toString(f))); // 0.1f is the number 0.1, not 0.10000000149011612
+		}
 		if (v instanceof Double || v instanceof Float) {
 			double d = ((Number) v).doubleValue();
 			if (Double.isNaN(d)) {
@@ -54,8 +57,12 @@ public final class Values {
 
 	private static Object normalize(BigDecimal b) {
 		BigDecimal s = b.signum() == 0 ? BigDecimal.ZERO : b.stripTrailingZeros();
-		if (s.scale() <= 0 && s.precision() - s.scale() <= 18) {
-			return s.longValueExact();
+		if (s.scale() <= 0) {
+			try {
+				return s.longValueExact(); // 19-digit values too, so a Long and a BigDecimal of the same number are equal
+			} catch (ArithmeticException tooBig) {
+				return s;
+			}
 		}
 		return s;
 	}

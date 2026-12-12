@@ -34,6 +34,12 @@ class LocalEngineTest {
 	}
 
 	@Test
+	void equalNumbersOfDifferentTypesCountOnce() {
+		Object[] values = { 9223372036854775807L, new BigDecimal("9223372036854775807"), 0.1f, 0.1d, new BigDecimal("0.10") };
+		assertEquals("2", v(column(Kind.NUMERIC, values, DISTINCT), DISTINCT));
+	}
+
+	@Test
 	void duplicateSemantics_AABCC() {
 		var r = column(Kind.STRING, new Object[] { "A", "A", "B", "C", "C" }, ROW_COUNT, DISTINCT, UNIQUE, DUPLICATE_ROWS,
 				DUPLICATED_VALUES);
