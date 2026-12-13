@@ -91,7 +91,7 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 				ReportIssue.open();
 			}
 		};
-		report.setToolTipText("Report issue: collects versions and an anonymised log excerpt for a GitHub issue");
+		report.setToolTipText("Copy a short report (plug-in, versions, platform) for a bug report");
 		report.setImageDescriptor(org.eclipse.ui.PlatformUI.getWorkbench().getSharedImages()
 				.getImageDescriptor(org.eclipse.ui.ISharedImages.IMG_OBJS_INFO_TSK));
 		manager.add(report);

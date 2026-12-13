@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Added:** "Report issue…" button in the panel toolbar. It shows an editable report with plug-in versions, DBeaver, OS and Java and an anonymised log excerpt (messages removed; no SQL, connection names, paths or data), and opens a prefilled GitHub issue. Nothing is sent by the plug-in.
+- **Added:** "Report issue…" button in the panel toolbar. It shows a short editable report (plug-in, its version, DBeaver version, platform) and copies it to the clipboard. Nothing else is collected or sent.
 
 ## 0.1.0-beta.1 (2026-12-10)
 
