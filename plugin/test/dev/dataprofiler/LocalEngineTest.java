@@ -272,4 +272,12 @@ class LocalEngineTest {
 		}
 		return a;
 	}
+
+	@Test
+	void textTimestampsWithZoneAreDatesToo() {
+		Object[] v = { "2026-01-15T10:00:00Z", "2026-01-15 11:30:00+02:00", "2026-01-16T00:00:00.123Z", "not a date" };
+		var r = column(Kind.TEMPORAL, v, HISTOGRAM);
+		assertEquals(3, r.get(HISTOGRAM).rows().size()); // hours 10:00, 11:00 and the next day 00:00
+		assertTrue(r.get(HISTOGRAM).note().contains("1 values are not dates"), r.get(HISTOGRAM).note());
+	}
 }
