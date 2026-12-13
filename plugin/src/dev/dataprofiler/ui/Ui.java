@@ -77,6 +77,19 @@ final class Ui {
 		return b;
 	}
 
+	/** Cancel is only there while something runs: a permanently disabled button costs a slot in a narrow panel. */
+	static void cancelShown(Button cancel, boolean running) {
+		if (cancel.isDisposed()) {
+			return;
+		}
+		cancel.setEnabled(running);
+		if (cancel.getLayoutData() instanceof RowData data && data.exclude == running) {
+			data.exclude = !running;
+			cancel.setVisible(running);
+			cancel.getParent().requestLayout();
+		}
+	}
+
 	static void minimumButton(Button button) {
 		GridData data = button.getLayoutData() instanceof GridData existing ? existing : new GridData();
 		data.widthHint = Math.max(40, button.computeSize(SWT.DEFAULT, SWT.DEFAULT).x);

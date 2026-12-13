@@ -82,6 +82,7 @@ final class ChartsView {
 		Composite actionsRow = Ui.row(header, 2);
 		Ui.button(actionsRow, "Build chart", "Compute and draw", b -> build(false));
 		cancel = Ui.button(actionsRow, "Cancel", "Stop", b -> stop());
+		Ui.cancelShown(cancel, false);
 		Button toggle = Ui.button(actionsRow, "Results", "Switch between setup and results", b -> {
 		});
 		Ui.button(actionsRow, "Expand", "Show the chart in a larger window", b -> expand());
@@ -225,7 +226,7 @@ final class ChartsView {
 
 	private void updateStatus() {
 		sample.setEnabled(scope().database);
-		cancel.setEnabled(execution.running());
+		Ui.cancelShown(cancel, execution.running());
 		if (!execution.running() && shown == null) {
 			status(scope().database ? "Database chart: the SQL is shown before it runs." : "Local chart: no query is sent.");
 		}
@@ -338,7 +339,7 @@ final class ChartsView {
 			updateScopes();
 			if (running == Source.Scope.SELECTED && execution.running()) {
 				execution.cancel();
-				cancel.setEnabled(false);
+				Ui.cancelShown(cancel, false);
 				status("Cancelled: the selection changed.");
 				feedback.empty("The selection changed. Build the chart again.");
 			}
@@ -350,7 +351,7 @@ final class ChartsView {
 			cache.clear();
 		}
 		if (execution.cancel()) feedback.empty("The data changed. Build the chart again.");
-		cancel.setEnabled(false);
+		Ui.cancelShown(cancel, false);
 		if (shown != null) {
 			showDrill(false);
 			shown = new Built(shown.type(), shown.data(), List.of(), shown.where());
@@ -364,7 +365,7 @@ final class ChartsView {
 			feedback.empty("Build the chart again when ready.");
 			status(scope().database ? "Cancel requested. The database may still be finishing the query." : "Cancelled.");
 		}
-		cancel.setEnabled(false);
+		Ui.cancelShown(cancel, false);
 	}
 
 	private void build(boolean refresh) {
@@ -414,7 +415,7 @@ final class ChartsView {
 			result[0] = new Built(spec.type(), data, rows,
 					String.format("Local chart of %,d %s", rows.size(), scope == Source.Scope.SELECTED ? "selected rows" : "loaded rows"));
 		}, (outcome, message, millis) -> finished(outcome, message, key, result[0], millis));
-		cancel.setEnabled(true);
+		Ui.cancelShown(cancel, true);
 	}
 
 	private void buildDatabase(Source.Scope scope, Charts.Spec spec, Source.Column x, Source.Column y, Source.Column series) {
@@ -427,14 +428,14 @@ final class ChartsView {
 		feedback.loading("Preparing database query…");
 		split.showOutput();
 		execution.prepare(p, Ui.preferences().getInt("timeout", 30), from -> {
-			cancel.setEnabled(false);
+			Ui.cancelShown(cancel, false);
 			runDatabase(scope, spec, x, y, series, p, from);
 		}, why -> {
-			cancel.setEnabled(false);
+			Ui.cancelShown(cancel, false);
 			status("Cannot run on the database: " + why);
 			feedback.error("Check the database connection or scope, then retry.");
 		});
-		cancel.setEnabled(execution.running());
+		Ui.cancelShown(cancel, execution.running());
 	}
 
 	private void runDatabase(Source.Scope scope, Charts.Spec spec, Source.Column x, Source.Column y, Source.Column series,
@@ -466,7 +467,7 @@ final class ChartsView {
 			Charts.Data data = plan.run(context.runner(p.context(), seconds));
 			result[0] = new Built(spec.type(), data, List.of(), "Database chart of " + p.connection());
 		}, (outcome, message, millis) -> finished(outcome, message, key, result[0], millis));
-		cancel.setEnabled(true);
+		Ui.cancelShown(cancel, true);
 	}
 
 	private boolean reuse(String key) {
@@ -485,7 +486,7 @@ final class ChartsView {
 	}
 
 	private void finished(Execution.Outcome outcome, String message, String key, Built built, long millis) {
-		cancel.setEnabled(false);
+		Ui.cancelShown(cancel, false);
 		if (outcome == Execution.Outcome.DONE && built != null) {
 			cache.put(key, built);
 			shownKey = key;

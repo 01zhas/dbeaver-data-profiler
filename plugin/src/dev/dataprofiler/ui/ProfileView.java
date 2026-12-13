@@ -94,6 +94,7 @@ final class ProfileView {
 		Composite actionsRow = Ui.row(header, 2);
 		run = Ui.button(actionsRow, "Run", "Compute the selected metrics", b -> start(false));
 		cancel = Ui.button(actionsRow, "Cancel", "Stop the running analysis", b -> stop());
+		Ui.cancelShown(cancel, false);
 		Button toggle = Ui.button(actionsRow, "Results", "Switch between setup and results", b -> {
 		});
 		Ui.button(actionsRow, "Expand", "Show the results in a larger window", b -> expand());
@@ -312,7 +313,7 @@ final class ProfileView {
 
 	private void updateStatus() {
 		timeout.setEnabled(scope().database);
-		cancel.setEnabled(execution.running());
+		Ui.cancelShown(cancel, execution.running());
 		if (!execution.running() && !stale) {
 			status(scope().database ? "Database execution: the SQL is shown before it runs."
 					: "Local execution: no query is sent.");
@@ -416,7 +417,7 @@ final class ProfileView {
 			stale = true;
 			status("STALE: the data changed after these results were computed. Press Run to recompute.");
 		}
-		cancel.setEnabled(false);
+		Ui.cancelShown(cancel, false);
 	}
 
 	private void stop() {
@@ -426,7 +427,7 @@ final class ProfileView {
 					? "Cancel requested. The database may still be finishing the query."
 					: "Cancelled.");
 		}
-		cancel.setEnabled(false);
+		Ui.cancelShown(cancel, false);
 	}
 
 	private void start(boolean refresh) {
@@ -497,7 +498,7 @@ final class ProfileView {
 			}
 		}, (outcome, message, millis) -> finished(outcome, message,
 				String.format("Local execution on %,d %s in %,d ms", count, scope == Source.Scope.SELECTED ? "selected rows" : "loaded rows", millis)));
-		cancel.setEnabled(true);
+		Ui.cancelShown(cancel, true);
 	}
 
 	private void startDatabase(Source.Scope scope, List<Unit> units, Set<Metric> metrics) {
@@ -510,14 +511,14 @@ final class ProfileView {
 		feedback.loading("Preparing database query…");
 		split.showOutput();
 		execution.prepare(p, timeout.getSelection(), from -> {
-			cancel.setEnabled(false);
+			Ui.cancelShown(cancel, false);
 			runDatabase(scope, units, metrics, p, from);
 		}, why -> {
-			cancel.setEnabled(false);
+			Ui.cancelShown(cancel, false);
 			status("Cannot run on the database: " + why);
 			feedback.error("Check the database connection or scope, then retry.");
 		});
-		cancel.setEnabled(execution.running());
+		Ui.cancelShown(cancel, execution.running());
 	}
 
 	private void runDatabase(Source.Scope scope, List<Unit> units, Set<Metric> metrics, Source.Pushdown p, String from) {
@@ -588,7 +589,7 @@ final class ProfileView {
 				cachedOnly ? "Cached database results; no query was sent. Refresh recomputes."
 						: String.format("Database execution on %s in %,d ms, calculated at %s", p.connection(), millis,
 								LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")))));
-		cancel.setEnabled(true);
+		Ui.cancelShown(cancel, true);
 	}
 
 	private void begin(Source.Scope scope, List<Unit> units, Set<Metric> metrics) {
@@ -611,7 +612,7 @@ final class ProfileView {
 	}
 
 	private void finished(Execution.Outcome outcome, String message, String done) {
-		cancel.setEnabled(false);
+		Ui.cancelShown(cancel, false);
 		switch (outcome) {
 		case DONE -> {
 			status(done);
