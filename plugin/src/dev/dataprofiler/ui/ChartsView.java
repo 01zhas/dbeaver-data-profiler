@@ -583,7 +583,7 @@ final class ChartsView {
 		drill.getParent().layout();
 	}
 
-	private void expand() {
+	void expand() {
 		if (shown == null) {
 			return;
 		}

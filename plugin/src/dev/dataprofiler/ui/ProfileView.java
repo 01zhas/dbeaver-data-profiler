@@ -800,7 +800,7 @@ final class ProfileView {
 		}
 	}
 
-	private void expand() {
+	void expand() {
 		var shell = Ui.window(root, "Data Profiler results");
 		org.eclipse.swt.widgets.Text text = new org.eclipse.swt.widgets.Text(shell,
 				SWT.MULTI | SWT.READ_ONLY | SWT.BORDER | SWT.V_SCROLL | SWT.H_SCROLL);
