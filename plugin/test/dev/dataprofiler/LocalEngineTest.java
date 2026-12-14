@@ -34,6 +34,12 @@ class LocalEngineTest {
 	}
 
 	@Test
+	void equalNumbersOfDifferentTypesCountOnce() {
+		Object[] values = { 9223372036854775807L, new BigDecimal("9223372036854775807"), 0.1f, 0.1d, new BigDecimal("0.10") };
+		assertEquals("2", v(column(Kind.NUMERIC, values, DISTINCT), DISTINCT));
+	}
+
+	@Test
 	void duplicateSemantics_AABCC() {
 		var r = column(Kind.STRING, new Object[] { "A", "A", "B", "C", "C" }, ROW_COUNT, DISTINCT, UNIQUE, DUPLICATE_ROWS,
 				DUPLICATED_VALUES);
@@ -265,5 +271,13 @@ class LocalEngineTest {
 			a[i] = i;
 		}
 		return a;
+	}
+
+	@Test
+	void textTimestampsWithZoneAreDatesToo() {
+		Object[] v = { "2026-01-15T10:00:00Z", "2026-01-15 11:30:00+02:00", "2026-01-16T00:00:00.123Z", "not a date" };
+		var r = column(Kind.TEMPORAL, v, HISTOGRAM);
+		assertEquals(3, r.get(HISTOGRAM).rows().size()); // hours 10:00, 11:00 and the next day 00:00
+		assertTrue(r.get(HISTOGRAM).note().contains("1 values are not dates"), r.get(HISTOGRAM).note());
 	}
 }

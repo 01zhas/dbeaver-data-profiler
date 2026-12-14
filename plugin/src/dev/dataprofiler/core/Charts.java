@@ -156,15 +156,19 @@ public final class Charts {
 		List<Histogram.Bin> bins = Histogram.of(values, spec.bins());
 		List<List<Integer>> members = new ArrayList<>();
 		bins.forEach(b -> members.add(new ArrayList<>()));
+		// the same exact-width arithmetic as Histogram.of: the displayed (rounded) bin edges must not decide membership
+		BigDecimal min = null, max = null;
+		for (BigDecimal v : values) {
+			min = min == null || v.compareTo(min) < 0 ? v : min;
+			max = max == null || v.compareTo(max) > 0 ? v : max;
+		}
+		BigDecimal width = bins.size() > 1 ? max.subtract(min).divide(BigDecimal.valueOf(spec.bins()), MathContext.DECIMAL128) : null;
 		for (int r = 0; r < x.length && !bins.isEmpty(); r++) {
 			BigDecimal v = Values.decimal(x[r]);
 			if (v == null) {
 				continue;
 			}
-			int i = bins.size() - 1;
-			while (i > 0 && v.compareTo(bins.get(i).low()) < 0) {
-				i--;
-			}
+			int i = width == null ? 0 : Math.min(v.subtract(min).divide(width, 0, java.math.RoundingMode.FLOOR).intValue(), bins.size() - 1);
 			members.get(i).add(r);
 		}
 		List<Point> points = new ArrayList<>();

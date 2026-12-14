@@ -67,10 +67,15 @@ public final class Temporal {
 		if (s.length() < 10 || s.charAt(4) != '-') {
 			return null;
 		}
+		String iso = s.replace(' ', 'T');
 		try {
-			return s.length() == 10 ? LocalDate.parse(s).atStartOfDay() : LocalDateTime.parse(s.replace(' ', 'T'));
+			return s.length() == 10 ? LocalDate.parse(s).atStartOfDay() : LocalDateTime.parse(iso);
 		} catch (java.time.format.DateTimeParseException e) {
-			return null;
+			try { // with a zone or offset ("...Z", "...+02:00"): bucketed by its own wall-clock time, as OffsetDateTime values are
+				return OffsetDateTime.parse(iso).toLocalDateTime();
+			} catch (java.time.format.DateTimeParseException again) {
+				return null;
+			}
 		}
 	}
 
