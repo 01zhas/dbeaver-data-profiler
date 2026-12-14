@@ -21,10 +21,39 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.ProgressBar;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableColumn;
 
 /** Small layout helpers shared by the two views. */
 final class Ui {
 	private Ui() {
+	}
+
+	/**
+	 * Keeps all columns of the table visible in a narrow panel: on every resize the columns share the width in the
+	 * proportions they were created with (at least 56 px each). Call after the columns exist, and again when they change.
+	 */
+	static void fitColumns(Table table) {
+		int[] weights = java.util.Arrays.stream(table.getColumns()).mapToInt(TableColumn::getWidth).toArray();
+		table.setData("fit.weights", weights);
+		if (table.getData("fit.listener") == null) {
+			table.setData("fit.listener", Boolean.TRUE);
+			table.addListener(SWT.Resize, e -> {
+				int[] w = (int[]) table.getData("fit.weights");
+				TableColumn[] cols = table.getColumns();
+				if (w == null || w.length != cols.length || cols.length == 0) {
+					return;
+				}
+				int available = table.getClientArea().width;
+				if (available <= 0) {
+					return;
+				}
+				int[] shares = dev.dataprofiler.core.ColumnWidths.shares(available, 56, w);
+				for (int i = 0; i < cols.length; i++) {
+					cols[i].setWidth(shares[i]);
+				}
+			});
+		}
 	}
 
 	/** Compact grid: label column plus a stretching control column. */
@@ -77,16 +106,10 @@ final class Ui {
 		return b;
 	}
 
-	/** Cancel is only there while something runs: a permanently disabled button costs a slot in a narrow panel. */
+	/** Cancel stays in place so the action row does not jump; it is enabled only while something runs. */
 	static void cancelShown(Button cancel, boolean running) {
-		if (cancel.isDisposed()) {
-			return;
-		}
-		cancel.setEnabled(running);
-		if (cancel.getLayoutData() instanceof RowData data && data.exclude == running) {
-			data.exclude = !running;
-			cancel.setVisible(running);
-			cancel.getParent().requestLayout();
+		if (!cancel.isDisposed()) {
+			cancel.setEnabled(running);
 		}
 	}
 
@@ -154,13 +177,15 @@ final class Ui {
 	static Composite advanced(Composite parent, Runnable relayout) {
 		Composite buttons = row(parent, 2);
 		Composite content = grid(parent, 2);
-		button(buttons, "Advanced options", "Show or hide extra settings", b -> {
+		button(buttons, "Advanced options", "Show or hide extra settings (Refresh, presets, timeout, series, order, Top N, export). Remembered", b -> {
 			show(content, !content.getVisible());
+			preferences().putBoolean("advanced", content.getVisible());
+			savePreferences();
 			parent.layout(true, true);
 			relayout.run();
 		});
 		content.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1));
-		show(content, false);
+		show(content, preferences().getBoolean("advanced", true));
 		return content;
 	}
 

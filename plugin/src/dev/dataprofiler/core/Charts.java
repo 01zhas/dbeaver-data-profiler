@@ -189,12 +189,20 @@ public final class Charts {
 				skipped++;
 				continue;
 			}
-			if (points.size() >= spec.maxPoints()) {
-				throw new Rejected("More than " + spec.maxPoints() + " points. Use a histogram, an aggregation or a smaller selection.");
-			}
 			points.add(new Point(Values.display(a), a, series == null ? "" : Values.display(series[r]), b, new int[] { r }));
 		}
-		return new Data(points, List.of(), skipped == 0 ? "" : skipped + " rows with NULL or non-finite X/Y not shown", xName, yName);
+		String note = skipped == 0 ? "" : skipped + " rows with NULL or non-finite X/Y not shown";
+		if (points.size() > spec.maxPoints()) {
+			// evenly spaced, so the picture keeps the shape of the data and the result is reproducible
+			int total = points.size();
+			List<Point> kept = new ArrayList<>(spec.maxPoints());
+			for (int i = 0; i < spec.maxPoints(); i++) {
+				kept.add(points.get((int) ((long) i * total / spec.maxPoints())));
+			}
+			points = kept;
+			note = join(note, String.format("%,d of %,d points shown (evenly spaced sample)", points.size(), total));
+		}
+		return new Data(points, List.of(), note, xName, yName);
 	}
 
 	private static final BigDecimal NO_VALUE = BigDecimal.valueOf(-Double.MAX_VALUE);
@@ -215,7 +223,6 @@ public final class Charts {
 
 	private static Map<GroupKey, Group> groups(Spec spec, Object[] x, Object[] series, BooleanSupplier cancelled, int[] skipped) {
 		Map<GroupKey, Group> groups = new LinkedHashMap<>();
-		Set<Object> categories = new HashSet<>();
 		for (int r = 0; r < x.length; r++) {
 			Cancel.check(r, cancelled);
 			Object value = x[r];
@@ -228,9 +235,6 @@ public final class Charts {
 				continue;
 			}
 			Object key = Values.key(value);
-			if (categories.add(key) && spec.topN() == 0 && categories.size() > spec.maxCategories()) {
-				throw new Rejected("More than " + spec.maxCategories() + " categories. Choose Top N, a coarser date grouping, or a histogram.");
-			}
 			String s = series == null ? "" : Values.display(series[r]);
 			Object kept = value;
 			groups.computeIfAbsent(new GroupKey(key, s), k -> new Group(kept, s)).rows.add(r);
@@ -242,15 +246,28 @@ public final class Charts {
 			BooleanSupplier cancelled) {
 		int[] skipped = { 0 };
 		Map<GroupKey, Group> groups = groups(spec, x, series, cancelled, skipped);
+		String auto = "";
+		if (spec.topN() == 0) {
+			int categories = (int) groups.keySet().stream().map(GroupKey::x).distinct().count();
+			if (categories > spec.maxCategories()) {
+				Temporal.Unit coarser = spec.xKind() == Kind.TEMPORAL && spec.unit() != null ? coarser(spec.unit()) : null;
+				if (coarser != null) {
+					Data data = grouped(spec.with(coarser, spec.sort(), 0, spec.includeNulls()), x, y, series, xName, yTitle, cancelled);
+					return new Data(data.points(), data.boxes(), join(String.format("%,d categories: grouped by %s automatically", categories,
+							coarser.name().toLowerCase(java.util.Locale.ROOT)), data.note()), xName, yTitle);
+				}
+				if (spec.agg() != Agg.NONE) {
+					spec = spec.with(spec.unit(), spec.sort(), AUTO_TOP, spec.includeNulls());
+					auto = String.format("%,d categories: only the %d largest are shown", categories, AUTO_TOP);
+				}
+			}
+		}
 		List<Point> points = new ArrayList<>();
 		for (Group g : groups.values()) {
 			if (spec.agg() == Agg.NONE) {
 				for (int r : g.rows) {
 					BigDecimal v = Values.decimal(y[r]);
 					if (v != null) {
-						if (points.size() >= Math.min(spec.maxPoints(), spec.maxCategories())) {
-							throw new Rejected("Too many points for aggregation None. Choose an aggregation.");
-						}
 						points.add(new Point(label(spec, g.x), g.x, g.series, v, new int[] { r }));
 					}
 				}
@@ -258,8 +275,18 @@ public final class Charts {
 			}
 			points.add(new Point(label(spec, g.x), g.x, g.series, aggregate(spec.agg(), y, g.rows, cancelled), ints(g.rows)));
 		}
-		String note = skipped[0] == 0 ? "" : skipped[0] + " rows with NULL X not shown";
-		if (spec.topN() > 0) {
+		String note = join(auto, skipped[0] == 0 ? "" : skipped[0] + " rows with NULL X not shown");
+		int limit = Math.min(spec.maxPoints(), spec.maxCategories());
+		if (spec.agg() == Agg.NONE && points.size() > limit) {
+			int total = points.size();
+			List<Point> kept = new ArrayList<>(limit);
+			for (int i = 0; i < limit; i++) {
+				kept.add(points.get((int) ((long) i * total / limit)));
+			}
+			points = kept;
+			note = join(note, String.format("%,d of %,d values shown (evenly spaced sample)", limit, total));
+		}
+		if (spec.topN() > 0 && spec.agg() != Agg.NONE) {
 			Map<String, BigDecimal> size = new LinkedHashMap<>();
 			// a category without any value ranks below every number, as NULLS LAST does in the database
 			points.forEach(p -> size.merge(p.label(), p.y() == null ? NO_VALUE : p.y(), BigDecimal::add));
@@ -273,6 +300,20 @@ public final class Charts {
 		}
 		sort(points, spec.sort());
 		return new Data(points, List.of(), note, xName, yTitle);
+	}
+
+	/** Without an explicit Top N, this many categories are shown when there are more than the chart can hold. */
+	public static final int AUTO_TOP = 50;
+
+	public static Temporal.Unit coarser(Temporal.Unit u) {
+		Temporal.Unit[] ladder = { Temporal.Unit.MINUTE, Temporal.Unit.HOUR, Temporal.Unit.DAY, Temporal.Unit.WEEK, Temporal.Unit.MONTH,
+				Temporal.Unit.QUARTER, Temporal.Unit.YEAR };
+		for (int i = 0; i + 1 < ladder.length; i++) {
+			if (ladder[i] == u) {
+				return ladder[i + 1];
+			}
+		}
+		return null;
 	}
 
 	private static String label(Spec spec, Object x) {

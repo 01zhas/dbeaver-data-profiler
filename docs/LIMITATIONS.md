@@ -1,7 +1,7 @@
 # Limitations
 
 ## Scope and selection
-- No separate "locally filtered rows" scope. Filtering the grid re-reads the data in DBeaver, and "Loaded rows" then means those rows.
+- No separate "locally filtered rows" scope. Filtering the grid re-reads the data in DBeaver, and "Rows in the grid" then means those rows.
 - Columns are chosen in the panel's list (the grid selection preselects them). No drag and drop and no grid context menu entry.
 - Full-query analysis needs a single parseable `SELECT` without parameters or variables, and distinct column names.
 - Table editors are closed by DBeaver on disconnect. SQL editor results stay and can still be analysed.

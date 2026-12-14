@@ -85,6 +85,23 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 
 	@Override
 	public void contributeActions(IContributionManager manager) {
+		org.eclipse.jface.action.Action large = new org.eclipse.jface.action.Action("Open in large window") {
+			@Override
+			public void run() {
+				if (tabs == null || tabs.isDisposed()) {
+					return;
+				}
+				if (tabs.getSelectionIndex() == 1) {
+					charts.expand();
+				} else {
+					profile.expand();
+				}
+			}
+		};
+		large.setToolTipText("Open the profile or chart of the current tab in a separate large window");
+		large.setImageDescriptor(org.eclipse.ui.PlatformUI.getWorkbench().getSharedImages()
+				.getImageDescriptor(org.eclipse.ui.ISharedImages.IMG_ETOOL_DEF_PERSPECTIVE));
+		manager.add(large);
 		org.eclipse.jface.action.Action report = new org.eclipse.jface.action.Action("Report issue…") {
 			@Override
 			public void run() {

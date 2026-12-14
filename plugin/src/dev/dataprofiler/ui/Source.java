@@ -40,8 +40,9 @@ import dev.dataprofiler.db.QuerySafety;
  */
 final class Source {
 	enum Scope {
-		LOADED("Loaded rows", false), SELECTED("Selected rows", false), FULL_QUERY("Full query result (database)", true),
-		TABLE("Entire table (database)", true);
+		LOADED("Rows in the grid", false), SELECTED("Selected rows", false),
+		FULL_QUERY("All rows of this result (runs on the database)", true),
+		TABLE("Whole table, ignoring query and filters (runs on the database)", true);
 
 		final String label;
 		final boolean database;

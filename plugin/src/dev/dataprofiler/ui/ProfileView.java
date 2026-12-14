@@ -90,7 +90,7 @@ final class ProfileView {
 		this.execution = new Execution(parent.getDisplay());
 		root = Ui.column(parent);
 		Composite header = Ui.header(root);
-		scopeCombo = Ui.combo(header, "Data", "Loaded and selected rows are analysed in memory; database scopes run a query you confirm");
+		scopeCombo = Ui.combo(header, "Data", "Rows in the grid and selected rows are analysed in memory, no query. \"All rows of this result\" re-runs your query with its filters on the database; \"Whole table\" profiles the underlying table instead. Database scopes show the SQL for confirmation first");
 		Composite actionsRow = Ui.row(header, 2);
 		run = Ui.button(actionsRow, "Run", "Compute the selected metrics", b -> start(false));
 		cancel = Ui.button(actionsRow, "Cancel", "Stop the running analysis", b -> stop());
@@ -147,6 +147,7 @@ final class ProfileView {
 			column.setText(title);
 			column.setWidth(title.equals("Value / bin") ? 150 : 70);
 		}
+		Ui.fitColumns(distribution);
 		Ui.show(distribution, false);
 		sash.setWeights(58, 42);
 		split = new Ui.Split(sash, scroll, bottom, toggle);
@@ -300,7 +301,7 @@ final class ProfileView {
 
 	void updateScopes() {
 		int selected = Math.max(0, scopeCombo.getSelectionIndex());
-		scopeCombo.setItems(String.format("Loaded rows: %,d", source.rows(Source.Scope.LOADED).size()),
+		scopeCombo.setItems(String.format("Rows in the grid: %,d", source.rows(Source.Scope.LOADED).size()),
 				String.format("Selected rows: %,d", source.rows(Source.Scope.SELECTED).size()), Source.Scope.FULL_QUERY.label,
 				Source.Scope.TABLE.label);
 		scopeCombo.select(selected);
@@ -668,6 +669,7 @@ final class ProfileView {
 			int index = i;
 			column.addListener(SWT.Selection, e -> sort(column, index));
 		}
+		Ui.fitColumns(results);
 	}
 
 	private String cell(Result r) {
@@ -800,7 +802,7 @@ final class ProfileView {
 		}
 	}
 
-	private void expand() {
+	void expand() {
 		var shell = Ui.window(root, "Data Profiler results");
 		org.eclipse.swt.widgets.Text text = new org.eclipse.swt.widgets.Text(shell,
 				SWT.MULTI | SWT.READ_ONLY | SWT.BORDER | SWT.V_SCROLL | SWT.H_SCROLL);

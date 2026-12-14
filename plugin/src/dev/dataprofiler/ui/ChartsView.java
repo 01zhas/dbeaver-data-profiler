@@ -48,7 +48,7 @@ final class ChartsView {
 	private final ScrolledComposite scroll;
 	private final Combo scopeCombo, xCombo, yCombo, seriesCombo, aggCombo, unitCombo, typeCombo, sortCombo;
 	private final Spinner top;
-	private final Button nulls, sample, cancel;
+	private final Button nulls, cancel;
 	private final Label status;
 	private final Ui.Feedback feedback;
 	private final Composite chartArea;
@@ -78,7 +78,7 @@ final class ChartsView {
 		this.execution = new Execution(parent.getDisplay());
 		root = Ui.column(parent);
 		Composite header = Ui.header(root);
-		scopeCombo = Ui.combo(header, "Data", "Loaded and selected rows are charted in memory; database scopes run a query you confirm");
+		scopeCombo = Ui.combo(header, "Data", "Rows in the grid and selected rows are charted in memory, no query. \"All rows of this result\" re-runs your query with its filters on the database; \"Whole table\" charts the underlying table instead. Database scopes show the SQL for confirmation first");
 		Composite actionsRow = Ui.row(header, 2);
 		Ui.button(actionsRow, "Build chart", "Compute and draw", b -> build(false));
 		cancel = Ui.button(actionsRow, "Cancel", "Stop", b -> stop());
@@ -121,17 +121,14 @@ final class ChartsView {
 		}
 		sortCombo.select(0);
 		Composite options = Ui.row(advanced, 2);
-		new Label(options, SWT.NONE).setText("Top N");
+		new Label(options, SWT.NONE).setText("Show only top (0 = auto)");
 		top = new Spinner(options, SWT.BORDER);
 		top.setValues(0, 0, 500, 0, 1, 10);
-		top.setToolTipText("0 = all categories (at most 500); otherwise only the N largest, and the chart says so");
+		top.setToolTipText("0 = automatic: every category, or the 50 largest (or coarser dates) when there are too many to read. Set a number to always show only that many largest");
 		nulls = new Button(options, SWT.CHECK);
 		nulls.setText("NULL X");
 		nulls.setToolTipText("Show rows whose X is NULL as their own category");
 		nulls.setSelection(true);
-		sample = new Button(options, SWT.CHECK);
-		sample.setText("Random sample");
-		sample.setToolTipText("Database scatter plot only: draw a random 20,000 rows instead of refusing; the chart is labelled");
 		Composite buttons = Ui.row(advanced, 2);
 		Ui.button(buttons, "Refresh", "Recompute, ignoring cached data", b -> build(true));
 		Ui.button(buttons, "PNG…", "Save the chart as an image", b -> png());
@@ -217,7 +214,7 @@ final class ChartsView {
 
 	void updateScopes() {
 		int selected = Math.max(0, scopeCombo.getSelectionIndex());
-		scopeCombo.setItems(String.format("Loaded rows: %,d", source.rows(Source.Scope.LOADED).size()),
+		scopeCombo.setItems(String.format("Rows in the grid: %,d", source.rows(Source.Scope.LOADED).size()),
 				String.format("Selected rows: %,d", source.rows(Source.Scope.SELECTED).size()), Source.Scope.FULL_QUERY.label,
 				Source.Scope.TABLE.label);
 		scopeCombo.select(selected);
@@ -225,7 +222,6 @@ final class ChartsView {
 	}
 
 	private void updateStatus() {
-		sample.setEnabled(scope().database);
 		Ui.cancelShown(cancel, execution.running());
 		if (!execution.running() && shown == null) {
 			status(scope().database ? "Database chart: the SQL is shown before it runs." : "Local chart: no query is sent.");
@@ -315,7 +311,7 @@ final class ChartsView {
 	private String key(Charts.Spec spec, String identity) {
 		return revision + "|" + scope() + "|" + identity + "|" + family(spec.type()) + "|" + xCombo.getText() + "|" + yCombo.getText() + "|"
 				+ seriesCombo.getText() + "|" + spec.agg() + "|" + spec.unit() + "|" + spec.sort() + "|" + spec.topN() + "|"
-				+ spec.includeNulls() + "|" + sample.getSelection();
+				+ spec.includeNulls();
 	}
 
 	/** A change of visual type redraws the data already built. */
@@ -443,7 +439,7 @@ final class ChartsView {
 		DbCharts.Plan plan;
 		try {
 			plan = DbCharts.plan(p.dialect(), from, spec, Source.reference(p, x), y == null ? null : Source.reference(p, y),
-					series == null ? null : Source.reference(p, series), x.name(), y == null ? null : y.name(), sample.getSelection());
+					series == null ? null : Source.reference(p, series), x.name(), y == null ? null : y.name(), false);
 		} catch (Exception e) {
 			status(e.getMessage());
 			return;
@@ -587,7 +583,7 @@ final class ChartsView {
 		drill.getParent().layout();
 	}
 
-	private void expand() {
+	void expand() {
 		if (shown == null) {
 			return;
 		}

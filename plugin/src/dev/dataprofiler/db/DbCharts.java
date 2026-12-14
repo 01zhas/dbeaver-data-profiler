@@ -66,11 +66,15 @@ public final class DbCharts {
 			boolean sample) {
 		String sql = "SELECT " + x + " AS dp_x, " + y + " AS dp_y\nFROM " + source + "\nWHERE " + x + " IS NOT NULL AND " + y
 				+ " IS NOT NULL" + (sample ? "\nORDER BY " + d.random() : "") + "\nLIMIT " + (sample ? spec.maxPoints() : spec.maxPoints() + 1);
+		String random = "SELECT " + x + " AS dp_x, " + y + " AS dp_y\nFROM " + source + "\nWHERE " + x + " IS NOT NULL AND " + y
+				+ " IS NOT NULL\nORDER BY " + d.random() + "\nLIMIT " + spec.maxPoints();
 		return new Plan(sql, runner -> {
 			List<Object[]> rows = runner.query(sql);
+			boolean sampled = sample;
 			if (rows.size() > spec.maxPoints()) {
-				throw new Charts.Rejected("More than " + spec.maxPoints()
-						+ " points. Enable 'Random sample', or use a histogram or an aggregation.");
+				// more than the chart can hold: draw a random sample instead of refusing, and say so
+				rows = runner.query(random);
+				sampled = true;
 			}
 			List<Point> points = new ArrayList<>(rows.size());
 			for (Object[] r : rows) {
@@ -79,7 +83,7 @@ public final class DbCharts {
 					points.add(new Point(Values.display(a), a, "", b, null));
 				}
 			}
-			String note = sample && rows.size() == spec.maxPoints() ? "RANDOM SAMPLE of " + rows.size() + " rows, not all data" : "";
+			String note = sampled && rows.size() == spec.maxPoints() ? "RANDOM SAMPLE of " + rows.size() + " rows, not all data" : "";
 			return new Data(points, List.of(), note, xName, yName);
 		});
 	}
@@ -141,22 +145,32 @@ public final class DbCharts {
 		if (spec.topN() > 0 && series != null) {
 			throw new Charts.Rejected("Top N together with a series is only available for loaded rows");
 		}
-		String key = spec.xKind() == Kind.TEMPORAL && spec.unit() != null ? d.bucket(x, spec.unit()) : x;
 		boolean raw = spec.agg() == Agg.NONE;
-		boolean byValue = spec.topN() > 0 || spec.sort() != Charts.Sort.BY_X;
-		boolean descending = spec.topN() > 0 || spec.sort() == Charts.Sort.BY_Y_DESC;
-		// PostgreSQL alone puts NULL first in descending order, which would fill "top N" with empty groups
-		String order = byValue ? "dp_y " + (descending ? "DESC" + (d == Dialect.POSTGRESQL ? " NULLS LAST" : "") : "ASC") + ", dp_x"
-				: "dp_x";
-		int limit = spec.topN() > 0 ? spec.topN() : spec.maxCategories() + 1;
-		String sql = "SELECT " + key + " AS dp_x, " + (series == null ? "" : series + " AS dp_s, ") + aggregate(d, spec.agg(), y)
-				+ " AS dp_y\nFROM " + source + (spec.includeNulls() ? "" : "\nWHERE " + x + " IS NOT NULL")
-				+ (raw ? "" : "\nGROUP BY " + key + (series == null ? "" : ", " + series)) + "\nORDER BY " + order + "\nLIMIT " + limit;
+		boolean temporal = spec.xKind() == Kind.TEMPORAL && spec.unit() != null;
+		// Without Top N, a categorical axis is fetched largest first, so that "too many categories" can fall back to the top ones
+		boolean auto = !raw && !temporal && spec.topN() == 0 && series == null;
+		String sql = groupedSql(d, source, spec, x, y, series, auto);
 		return new Plan(sql, runner -> {
-			List<Object[]> rows = runner.query(sql);
-			if (spec.topN() == 0 && rows.size() > spec.maxCategories()) {
-				throw new Charts.Rejected("More than " + spec.maxCategories()
-						+ " points. Choose Top N or a coarser date grouping; nothing is shown rather than a truncated chart.");
+			Charts.Spec used = spec;
+			String sql2 = sql;
+			List<Object[]> rows = runner.query(sql2);
+			String note = "";
+			int categories = rows.size();
+			while (spec.topN() == 0 && rows.size() > used.maxCategories() && temporal && series == null
+					&& Charts.coarser(used.unit()) != null) {
+				used = used.with(Charts.coarser(used.unit()), used.sort(), 0, used.includeNulls());
+				sql2 = groupedSql(d, source, used, x, y, series, false);
+				rows = runner.query(sql2);
+				note = "more than " + spec.maxCategories() + " categories: grouped by "
+						+ used.unit().name().toLowerCase(java.util.Locale.ROOT) + " automatically";
+			}
+			if (spec.topN() == 0 && rows.size() > used.maxCategories()) {
+				if (!auto) {
+					throw new Charts.Rejected("More than " + used.maxCategories()
+							+ " points. Choose fewer fields, a series-free chart or a coarser date grouping.");
+				}
+				rows = rows.subList(0, Charts.AUTO_TOP);
+				note = "more than " + spec.maxCategories() + " categories: only the " + Charts.AUTO_TOP + " largest are shown";
 			}
 			int v = series == null ? 1 : 2;
 			List<Point> points = new ArrayList<>();
@@ -164,12 +178,28 @@ public final class DbCharts {
 				points.add(new Point(Values.display(r[0]), r[0], series == null ? "" : Values.display(r[1]), Values.decimal(r[v]), null));
 			}
 			// "largest N" is fetched in value order; show it in the order the user chose
-			if (spec.topN() > 0) {
+			if (spec.topN() > 0 || auto) {
 				Charts.sort(points, spec.sort());
 			}
-			String note = spec.topN() > 0 && rows.size() == spec.topN() ? "top " + spec.topN() + " categories only" : "";
+			if (spec.topN() > 0 && rows.size() == spec.topN()) {
+				note = "top " + spec.topN() + " categories only";
+			}
 			return new Data(points, List.of(), note, xName, yTitle);
 		});
+	}
+
+	private static String groupedSql(Dialect d, String source, Spec spec, String x, String y, String series, boolean auto) {
+		String key = spec.xKind() == Kind.TEMPORAL && spec.unit() != null ? d.bucket(x, spec.unit()) : x;
+		boolean raw = spec.agg() == Agg.NONE;
+		boolean byValue = auto || spec.topN() > 0 || spec.sort() != Charts.Sort.BY_X;
+		boolean descending = auto || spec.topN() > 0 || spec.sort() == Charts.Sort.BY_Y_DESC;
+		// PostgreSQL alone puts NULL first in descending order, which would fill "top N" with empty groups
+		String order = byValue ? "dp_y " + (descending ? "DESC" + (d == Dialect.POSTGRESQL ? " NULLS LAST" : "") : "ASC") + ", dp_x"
+				: "dp_x";
+		int limit = spec.topN() > 0 ? spec.topN() : spec.maxCategories() + 1;
+		return "SELECT " + key + " AS dp_x, " + (series == null ? "" : series + " AS dp_s, ") + aggregate(d, spec.agg(), y)
+				+ " AS dp_y\nFROM " + source + (spec.includeNulls() ? "" : "\nWHERE " + x + " IS NOT NULL")
+				+ (raw ? "" : "\nGROUP BY " + key + (series == null ? "" : ", " + series)) + "\nORDER BY " + order + "\nLIMIT " + limit;
 	}
 
 	/** Chart types the database can aggregate. */
