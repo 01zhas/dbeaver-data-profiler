@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Added:** "Report issue…" button in the panel toolbar. It shows a short editable report (plug-in, its version, DBeaver version, platform) and copies it to the clipboard. Nothing else is collected or sent.
+
 ## 0.1.0-beta.1 (2026-12-10)
 
 First public pre-release.
