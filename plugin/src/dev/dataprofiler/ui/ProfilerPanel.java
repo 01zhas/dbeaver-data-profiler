@@ -85,7 +85,16 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 
 	@Override
 	public void contributeActions(IContributionManager manager) {
-		// the panel's own buttons are enough
+		org.eclipse.jface.action.Action report = new org.eclipse.jface.action.Action("Report issue…") {
+			@Override
+			public void run() {
+				ReportIssue.open();
+			}
+		};
+		report.setToolTipText("Copy a short report (plug-in, versions, platform) for a bug report");
+		report.setImageDescriptor(org.eclipse.ui.PlatformUI.getWorkbench().getSharedImages()
+				.getImageDescriptor(org.eclipse.ui.ISharedImages.IMG_OBJS_INFO_TSK));
+		manager.add(report);
 	}
 
 	@Override

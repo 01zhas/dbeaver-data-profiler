@@ -124,4 +124,11 @@ class ChartsTest {
 			assertNotNull(QuerySafety.problem(bad), bad);
 		}
 	}
+
+	@Test
+	void histogramCountsAgreeWithTheProfilerWhenBinEdgesAreRounded() {
+		Object[] v = { new BigDecimal("0"), new BigDecimal("0.33333333333333"), new BigDecimal("1") };
+		var d = build(new Spec(Type.HISTOGRAM, Agg.COUNT_ROWS, Kind.NUMERIC, null, Charts.Sort.BY_X, 0, true, 500, 100, 3), v, null);
+		assertEquals(List.of("2", "0", "1"), d.points().stream().map(p -> p.y().toPlainString()).toList());
+	}
 }
