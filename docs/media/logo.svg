@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
- <rect x="8" y="36" width="12" height="20" rx="2" fill="#5b8def"/>
- <rect x="24" y="12" width="12" height="44" rx="2" fill="#2fb380"/>
- <rect x="40" y="24" width="12" height="32" rx="2" fill="#f0a03c"/>
- <rect x="4" y="57" width="52" height="3" rx="1.5" fill="#808080"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Data Profiler"><defs><linearGradient id="gdata-profiler" x1="10" y1="6" x2="118" y2="124" gradientUnits="userSpaceOnUse"><stop stop-color="#3DD6A0"/><stop offset="1" stop-color="#14866A"/></linearGradient></defs><rect width="128" height="128" rx="28" fill="url(#gdata-profiler)"/><rect x="26" y="66" width="20" height="36" rx="4" fill="#fff"/><rect x="54" y="26" width="20" height="76" rx="4" fill="#fff"/><rect x="82" y="46" width="20" height="56" rx="4" fill="#fff" fill-opacity=".72"/></svg>

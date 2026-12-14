@@ -1,8 +1,24 @@
-<img src="docs/media/logo.svg" width="72" alt="">
+<p align="center"><img src="docs/media/logo.svg" width="88" height="88" alt=""></p>
 
-# Data Profiler for DBeaver
+<h1 align="center">Data Profiler</h1>
 
-Selective data profiling and quick charts, in a panel next to your DBeaver result grid.
+<p align="center"><strong>Selective data profiling and quick charts, in a panel next to your DBeaver result grid.</strong></p>
+
+<p align="center">
+  <img alt="Status: 0.1.0-beta.1" src="https://img.shields.io/badge/status-0.1.0--beta.1-orange?style=flat-square"> 
+  <a href="#compatibility"><img alt="DBeaver CE 26.2" src="https://img.shields.io/badge/DBeaver%20CE-26.2-2E8B74?style=flat-square"></a> 
+  <a href="#compatibility"><img alt="Java 21+" src="https://img.shields.io/badge/Java-21%2B-0969da?style=flat-square"></a> 
+  <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square"></a> 
+  <a href="https://github.com/01zhas/dbeaver-data-profiler/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/01zhas/dbeaver-data-profiler?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#compatibility">Compatibility</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
 
 **Pre-release (0.1.0-beta.1).** Verified in DBeaver CE 26.2.4 on Linux aarch64 only. See [what is and is not verified](docs/VERIFICATION.md).
 
@@ -32,9 +48,39 @@ Online update site and uninstalling: [docs/INSTALL.md](docs/INSTALL.md).
 
 The result area of a SQL editor is short by default. Drag the editor/results divider up, or use the panel's **Expand** button.
 
+## Compatibility
+
+| | Status |
+|---|---|
+| DBeaver CE 26.2.4, Linux aarch64 | Verified |
+| Other DBeaver versions, macOS, Windows | Not verified |
+| Database work (Full query result, Entire table) | PostgreSQL, MySQL, StarRocks, SQLite |
+| Loaded rows, Selected rows | Any database: computed from values already in the grid |
+
+Details: [docs/VERIFICATION.md](docs/VERIFICATION.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Privacy
+
+No network access of its own and no telemetry. Opening the panel sends no query. A query runs only after you have seen its SQL and pressed Run.
+
 ## Documentation
 
 [Metric definitions](docs/METRICS.md) · [Database support](docs/COMPATIBILITY.md) · [Limitations](docs/LIMITATIONS.md) · [Performance](docs/PERFORMANCE.md) · [Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/DECISIONS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## The DBeaver plug-in suite
+
+Six plug-ins by the same author. Each installs and updates on its own; [Platypus](https://github.com/01zhas/dbeaver-platypus) installs them together.
+
+<p align="center"><img src="docs/media/suite.png" alt="Marks of the six plug-ins: SQL Ghost Text, Data Profiler, Workspace Tabs, Multi-Caret, JSON Tools, Platypus" width="900"></p>
+
+| Plug-in | What it adds |
+|---|---|
+| **[SQL Ghost Text](https://github.com/01zhas/dbeaver-sql-autocomplete)** | Finishes the SQL statement you were about to write |
+| **Data Profiler** (this plug-in) | Profile columns and chart results |
+| **[Workspace Tabs](https://github.com/01zhas/dbeaver-workspace-tabs)** | Folders, search and preview for open editors |
+| **[Multi-Caret](https://github.com/01zhas/dbeaver-multi-caret)** | Many carets and one-step SQL wrapping |
+| **[JSON Tools](https://github.com/01zhas/dbeaver-json-tools)** | JSON tree, search and copy path as SQL |
+| **[Platypus](https://github.com/01zhas/dbeaver-platypus)** | One install for the whole suite |
 
 Independent of, and installable alongside, [SQL Ghost Text](https://github.com/01zhas/dbeaver-sql-autocomplete) and [Workspace Tabs](https://github.com/01zhas/dbeaver-workspace-tabs).
 
