@@ -69,7 +69,7 @@ final class Confirm extends Dialog {
 
 	@Override
 	protected void createButtonsForButtonBar(Composite parent) {
-		createButton(parent, IDialogConstants.OK_ID, "Run", false);
-		createButton(parent, IDialogConstants.CANCEL_ID, IDialogConstants.CANCEL_LABEL, true);
+		Ui.minimumButton(createButton(parent, IDialogConstants.OK_ID, "Run", false));
+		Ui.minimumButton(createButton(parent, IDialogConstants.CANCEL_ID, IDialogConstants.CANCEL_LABEL, true));
 	}
 }
