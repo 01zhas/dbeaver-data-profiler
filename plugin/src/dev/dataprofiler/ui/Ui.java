@@ -148,13 +148,15 @@ final class Ui {
 	static Composite advanced(Composite parent, Runnable relayout) {
 		Composite buttons = row(parent, 2);
 		Composite content = grid(parent, 2);
-		button(buttons, "Advanced options", "Show or hide extra settings", b -> {
+		button(buttons, "Advanced options", "Show or hide extra settings (Refresh, presets, timeout, series, order, Top N, export). Remembered", b -> {
 			show(content, !content.getVisible());
+			preferences().putBoolean("advanced", content.getVisible());
+			savePreferences();
 			parent.layout(true, true);
 			relayout.run();
 		});
 		content.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false, 2, 1));
-		show(content, false);
+		show(content, preferences().getBoolean("advanced", true));
 		return content;
 	}
 
