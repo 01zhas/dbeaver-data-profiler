@@ -50,12 +50,25 @@ class ChartsTest {
 	}
 
 	@Test
-	void tooManyCategoriesIsRejectedNotTruncated() {
-		Object[] many = new Object[501];
+	void tooManyCategoriesShowTheLargestAndSaySo() {
+		Object[] many = new Object[600];
 		for (int i = 0; i < many.length; i++) {
-			many[i] = "c" + i;
+			many[i] = "c" + (i % 550); // c0..c49 occur twice
 		}
-		assertThrows(Charts.Rejected.class, () -> build(Spec.of(Type.BAR, Agg.COUNT_ROWS, Kind.STRING), many, null));
+		var d = build(Spec.of(Type.BAR, Agg.COUNT_ROWS, Kind.STRING).with(null, Charts.Sort.BY_Y_DESC, 0, true), many, null);
+		assertEquals(Charts.AUTO_TOP, d.points().size());
+		assertTrue(d.note().contains("550 categories"), d.note());
+	}
+
+	@Test
+	void tooManyScatterPointsAreSampledNotRefused() {
+		Object[] v = new Object[25_000];
+		for (int i = 0; i < v.length; i++) {
+			v[i] = i;
+		}
+		var d = Charts.build(Spec.of(Type.SCATTER, Agg.NONE, Kind.NUMERIC), v, v, null, "x", "y", () -> false);
+		assertEquals(20_000, d.points().size());
+		assertTrue(d.note().contains("of 25,000"), d.note());
 	}
 
 	@Test

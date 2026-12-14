@@ -12,8 +12,8 @@ Selective data profiling and quick charts, in a panel next to your DBeaver resul
 
 - Opens as a result set panel in the SQL editor and the table data editor.
 - **You choose** the columns and metrics. Opening the panel computes nothing and sends no query. The default is a row count.
-- **Loaded rows** (default), **Selected rows**: computed from values already in the grid. No SQL, no fetching, works while disconnected.
-- **Full query result**, **Entire table**: aggregated inside the database, only after you have seen the SQL and pressed Run. PostgreSQL, MySQL, StarRocks, SQLite.
+- **Rows in the grid** (default), **Selected rows**: computed from values already in the grid. No SQL, no fetching, works while disconnected.
+- **All rows of this result** (your query with its filters), **Whole table** (the underlying table, ignoring query and filters): aggregated inside the database, only after you have seen the SQL and pressed Run. PostgreSQL, MySQL, StarRocks, SQLite.
 - Dataset, single column, several columns side by side, or composite key.
 - Bar, line, scatter, histogram, pie, donut and box charts; click a bar or point to list the loaded rows behind it.
 - Copy values, export CSV and PNG.

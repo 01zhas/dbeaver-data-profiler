@@ -77,16 +77,10 @@ final class Ui {
 		return b;
 	}
 
-	/** Cancel is only there while something runs: a permanently disabled button costs a slot in a narrow panel. */
+	/** Cancel stays in place so the action row does not jump; it is enabled only while something runs. */
 	static void cancelShown(Button cancel, boolean running) {
-		if (cancel.isDisposed()) {
-			return;
-		}
-		cancel.setEnabled(running);
-		if (cancel.getLayoutData() instanceof RowData data && data.exclude == running) {
-			data.exclude = !running;
-			cancel.setVisible(running);
-			cancel.getParent().requestLayout();
+		if (!cancel.isDisposed()) {
+			cancel.setEnabled(running);
 		}
 	}
 

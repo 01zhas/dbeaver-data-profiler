@@ -105,7 +105,7 @@ final class Suite {
 			check(queries("dp_sales") == before, "queries were sent");
 			check(results().getItemCount() == 0, "results shown before Run");
 			check(checkedMetrics().equals(List.of("Row count")), "default metrics " + checkedMetrics());
-			check(combo("Loaded rows").getText().equals("Loaded rows: 200"), combo("Loaded rows").getText());
+			check(combo("Rows in the grid").getText().equals("Rows in the grid: 200"), combo("Rows in the grid").getText());
 		});
 		shot("01-panel-default");
 
@@ -166,14 +166,14 @@ final class Suite {
 			pump(800);
 			check(statusLine().startsWith("STALE"), statusLine());
 			check(value("Top values").equals(shown), "results changed by themselves");
-			check(combo("Loaded rows").getItem(0).equals("Loaded rows: 400"), combo("Loaded rows").getItem(0));
+			check(combo("Rows in the grid").getItem(0).equals("Rows in the grid: 400"), combo("Rows in the grid").getItem(0));
 			check(queries("dp_sales") == before + 1, "expected only DBeaver's own page fetch");
 		});
 
 		test("database scope shows the SQL first; Cancel in the dialog sends nothing", () -> {
 			checkColumns("city");
 			preset("Uniqueness");
-			scope("Entire table");
+			scope("Whole table");
 			long before = queries("dp_sales");
 			String[] seen = new String[1];
 			dialog(false, seen);
@@ -207,7 +207,7 @@ final class Suite {
 		});
 
 		test("full query result keeps the query's own shape", () -> {
-			scope("Full query result");
+			scope("All rows of this result");
 			preset("Quick Count");
 			dialog(true, new String[1]);
 			click("Run");
@@ -221,7 +221,7 @@ final class Suite {
 			viewer.refreshWithFilter(filter);
 			waitFor(() -> !viewer.isRefreshInProgress() && viewer.getModel().getRowCount() == 100, 30000, "filtered grid");
 			pump(800);
-			scope("Full query result");
+			scope("All rows of this result");
 			preset("Quick Count");
 			String[] seen = new String[1];
 			dialog(true, seen);
@@ -265,7 +265,7 @@ final class Suite {
 		});
 
 		test("database chart aggregates in the database", () -> {
-			scopeIn("Entire table");
+			scopeIn("Whole table");
 			choose("X", "city");
 			choose("Y", "amount");
 			choose("Chart", "Auto");
@@ -283,7 +283,7 @@ final class Suite {
 
 		test("moving focus to the grid and back does not mark results stale", () -> {
 			tab("Profile");
-			scope("Loaded rows");
+			scope("Rows in the grid");
 			checkColumns("city");
 			preset("Uniqueness");
 			click("Run");
@@ -304,7 +304,7 @@ final class Suite {
 			open("duplicates.sql");
 			execute(1);
 			openPanel();
-			scope("Loaded rows");
+			scope("Rows in the grid");
 			checkColumns("a", "a (2)");
 			preset("Uniqueness");
 			click("Run");
@@ -330,7 +330,7 @@ final class Suite {
 			tall(true);
 			viewer.togglePanelsMaximize();
 			pump(800);
-			scope("Loaded rows");
+			scope("Rows in the grid");
 			checkColumns("city", "amount");
 			preset("Full Profile");
 			click("Run");
@@ -344,7 +344,7 @@ final class Suite {
 
 		test("charts: histogram, box, scatter and drill-down to loaded rows by a real click", () -> {
 			tab("Charts");
-			scopeIn("Loaded rows");
+			scopeIn("Rows in the grid");
 			long before = queries("dp_sales");
 			choose("X", "city");
 			choose("Y", "amount");
@@ -427,7 +427,7 @@ final class Suite {
 
 		test("copy, CSV export and PNG export", () -> {
 			tab("Profile");
-			scope("Loaded rows");
+			scope("Rows in the grid");
 			checkColumns("amount");
 			preset("Completeness");
 			click("Run");
@@ -442,7 +442,7 @@ final class Suite {
 			String csv = java.nio.file.Files.readString(java.nio.file.Path.of("/tmp/dp-export.csv"));
 			check(csv.startsWith("Metric,") && csv.contains("NULL count"), "csv: " + csv);
 			tab("Charts");
-			scopeIn("Loaded rows");
+			scopeIn("Rows in the grid");
 			choose("X", "city");
 			choose("Y", "amount");
 			choose("Chart", "Auto");
@@ -489,7 +489,7 @@ final class Suite {
 			pump(2500);
 			shot("10-dark-profile");
 			tab("Charts");
-			scopeIn("Loaded rows");
+			scopeIn("Rows in the grid");
 			click("Build chart");
 			pump(1500);
 			shot("11-dark-chart");
@@ -505,7 +505,7 @@ final class Suite {
 			openPanel();
 			checkColumns("id");
 			preset("Quick Count");
-			scope("Full query result");
+			scope("All rows of this result");
 			spinner().setSelection(3);
 			spinner().notifyListeners(SWT.Modify, new Event());
 			long cancelled = serverCancels();
@@ -567,7 +567,7 @@ final class Suite {
 			openPanel();
 			preset("Uniqueness");
 			checkColumns("id");
-			scope("Entire table");
+			scope("Whole table");
 			dialog(true, new String[1]);
 			click("Run");
 			finished();
@@ -589,19 +589,19 @@ final class Suite {
 			check(!container.isConnected(), "still connected");
 			check(!panel.isDisposed(), "result closed on disconnect");
 			long before = queries("dp_sales");
-			scope("Loaded rows");
+			scope("Rows in the grid");
 			checkColumns("n");
 			preset("Numeric Statistics");
 			click("Run");
 			finished();
 			check(number("Sum") == 1000, "offline sum " + value("Sum"));
 			tab("Charts");
-			scopeIn("Loaded rows");
+			scopeIn("Rows in the grid");
 			click("Build chart");
 			waitFor(() -> statusLine().startsWith("Local chart"), 10000, statusLine());
 			check(queries("dp_sales") == before && !container.isConnected(), "local analysis reconnected or queried");
 			tab("Profile");
-			scope("Full query result");
+			scope("All rows of this result");
 			preset("Quick Count");
 			click("Run");
 			pump(500);
@@ -618,7 +618,7 @@ final class Suite {
 			openPanel();
 			check(results().getItemCount() == 0, "results of another editor are shown");
 			preset("Quick Count");
-			scope("Loaded rows");
+			scope("Rows in the grid");
 			click("Run");
 			finished();
 			check(value("Row count").equals("5"), value("Row count"));
