@@ -4,6 +4,14 @@
 
 Selective data profiling and quick charts, in a panel next to your DBeaver result grid.
 
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#compatibility">Compatibility</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
+
 **Pre-release (0.1.0-beta.1).** Verified in DBeaver CE 26.2.4 on Linux aarch64 only. See [what is and is not verified](docs/VERIFICATION.md).
 
 ![Slideshow of screenshots: profile, bar, donut, histogram, drill-down](docs/media/demo.gif)
@@ -31,6 +39,21 @@ Selective data profiling and quick charts, in a panel next to your DBeaver resul
 Online update site and uninstalling: [docs/INSTALL.md](docs/INSTALL.md).
 
 The result area of a SQL editor is short by default. Drag the editor/results divider up, or use the panel's **Expand** button.
+
+## Compatibility
+
+| | Status |
+|---|---|
+| DBeaver CE 26.2.4, Linux aarch64 | Verified |
+| Other DBeaver versions, macOS, Windows | Not verified |
+| Database work (Full query result, Entire table) | PostgreSQL, MySQL, StarRocks, SQLite |
+| Loaded rows, Selected rows | Any database: computed from values already in the grid |
+
+Details: [docs/VERIFICATION.md](docs/VERIFICATION.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Privacy
+
+No network access of its own and no telemetry. Opening the panel sends no query. A query runs only after you have seen its SQL and pressed Run.
 
 ## Documentation
 
