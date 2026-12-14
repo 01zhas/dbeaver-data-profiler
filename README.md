@@ -1,8 +1,16 @@
-<img src="docs/media/logo.svg" width="72" alt="">
+<p align="center"><img src="docs/media/logo.svg" width="88" height="88" alt=""></p>
 
-# Data Profiler for DBeaver
+<h1 align="center">Data Profiler</h1>
 
-Selective data profiling and quick charts, in a panel next to your DBeaver result grid.
+<p align="center"><strong>Selective data profiling and quick charts, in a panel next to your DBeaver result grid.</strong></p>
+
+<p align="center">
+  <img alt="Status: 0.1.0-beta.1" src="https://img.shields.io/badge/status-0.1.0--beta.1-orange?style=flat-square"> 
+  <a href="#compatibility"><img alt="DBeaver CE 26.2" src="https://img.shields.io/badge/DBeaver%20CE-26.2-2E8B74?style=flat-square"></a> 
+  <a href="#compatibility"><img alt="Java 21+" src="https://img.shields.io/badge/Java-21%2B-0969da?style=flat-square"></a> 
+  <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square"></a> 
+  <a href="https://github.com/01zhas/dbeaver-data-profiler/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/01zhas/dbeaver-data-profiler?style=flat-square"></a>
+</p>
 
 <p align="center">
   <a href="#install">Install</a> ·
@@ -58,6 +66,21 @@ No network access of its own and no telemetry. Opening the panel sends no query.
 ## Documentation
 
 [Metric definitions](docs/METRICS.md) · [Database support](docs/COMPATIBILITY.md) · [Limitations](docs/LIMITATIONS.md) · [Performance](docs/PERFORMANCE.md) · [Architecture](docs/ARCHITECTURE.md) · [Design decisions](docs/DECISIONS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## The DBeaver plug-in suite
+
+Six plug-ins by the same author. Each installs and updates on its own; [Platypus](https://github.com/01zhas/dbeaver-platypus) installs them together.
+
+<p align="center"><img src="docs/media/suite.png" alt="Marks of the six plug-ins: SQL Ghost Text, Data Profiler, Workspace Tabs, Multi-Caret, JSON Tools, Platypus" width="900"></p>
+
+| Plug-in | What it adds |
+|---|---|
+| **[SQL Ghost Text](https://github.com/01zhas/dbeaver-sql-autocomplete)** | Finishes the SQL statement you were about to write |
+| **Data Profiler** (this plug-in) | Profile columns and chart results |
+| **[Workspace Tabs](https://github.com/01zhas/dbeaver-workspace-tabs)** | Folders, search and preview for open editors |
+| **[Multi-Caret](https://github.com/01zhas/dbeaver-multi-caret)** | Many carets and one-step SQL wrapping |
+| **[JSON Tools](https://github.com/01zhas/dbeaver-json-tools)** | JSON tree, search and copy path as SQL |
+| **[Platypus](https://github.com/01zhas/dbeaver-platypus)** | One install for the whole suite |
 
 Independent of, and installable alongside, [SQL Ghost Text](https://github.com/01zhas/dbeaver-sql-autocomplete) and [Workspace Tabs](https://github.com/01zhas/dbeaver-workspace-tabs).
 
