@@ -147,6 +147,7 @@ final class ProfileView {
 			column.setText(title);
 			column.setWidth(title.equals("Value / bin") ? 150 : 70);
 		}
+		Ui.fitColumns(distribution);
 		Ui.show(distribution, false);
 		sash.setWeights(58, 42);
 		split = new Ui.Split(sash, scroll, bottom, toggle);
@@ -668,6 +669,7 @@ final class ProfileView {
 			int index = i;
 			column.addListener(SWT.Selection, e -> sort(column, index));
 		}
+		Ui.fitColumns(results);
 	}
 
 	private String cell(Result r) {
