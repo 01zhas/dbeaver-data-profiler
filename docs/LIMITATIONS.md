@@ -8,6 +8,8 @@
 
 ## UI
 - At the default height of the results area the panel is cramped: setup and results take turns, and charts are very small. Enlarge the area or use Expand.
+- Summary shows as many columns as the panel width allows (the most useful first); Expand shows all. For very large results (over about 3 million values) only the first columns are summarised.
+- The automatic chart picks fields by column type and name (columns named id or ending in Id are not treated as measures); it cannot know what you meant, so change X or Y if needed. Dates stored as text (for example in SQLite) are treated as categories.
 - Elapsed time is shown when a run finishes, not while it runs.
 - Charts: no custom axis titles or legend toggle. Series are not drawn for scatter and box plots from the database. Top N with a series is local only.
 - Zoom is by dragging; there is no export of the zoomed view.

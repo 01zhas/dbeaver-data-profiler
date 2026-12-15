@@ -236,7 +236,7 @@ final class Suite {
 		});
 
 		test("local chart: no SQL, bar to pie reuses data", () -> {
-			tab("Charts");
+			tab("Chart");
 			long before = queries("dp_sales");
 			choose("X", "city");
 			choose("Y", "amount");
@@ -282,7 +282,7 @@ final class Suite {
 		shot("07-chart-database");
 
 		test("moving focus to the grid and back does not mark results stale", () -> {
-			tab("Profile");
+			tab("Metrics");
 			scope("Rows in the grid");
 			checkColumns("city");
 			preset("Uniqueness");
@@ -326,7 +326,7 @@ final class Suite {
 		});
 
 		test("a tall panel shows setup and results together; Expand opens a window", () -> {
-			tab("Profile");
+			tab("Metrics");
 			tall(true);
 			viewer.togglePanelsMaximize();
 			pump(800);
@@ -343,7 +343,7 @@ final class Suite {
 		});
 
 		test("charts: histogram, box, scatter and drill-down to loaded rows by a real click", () -> {
-			tab("Charts");
+			tab("Chart");
 			scopeIn("Rows in the grid");
 			long before = queries("dp_sales");
 			choose("X", "city");
@@ -397,7 +397,7 @@ final class Suite {
 		});
 
 		test("selected rows: only the rows selected in the grid are analysed", () -> {
-			tab("Profile");
+			tab("Metrics");
 			tall(true);
 			viewer.togglePanelsMaximize();
 			pump(500);
@@ -412,7 +412,7 @@ final class Suite {
 				pump(50);
 			}
 			pump(1000);
-			tab("Profile");
+			tab("Metrics");
 			scope("Selected rows");
 			checkColumns("id");
 			preset("Quick Count");
@@ -426,7 +426,7 @@ final class Suite {
 		});
 
 		test("copy, CSV export and PNG export", () -> {
-			tab("Profile");
+			tab("Metrics");
 			scope("Rows in the grid");
 			checkColumns("amount");
 			preset("Completeness");
@@ -441,7 +441,7 @@ final class Suite {
 			waitFor(() -> new java.io.File("/tmp/dp-export.csv").length() > 0, 15000, "no CSV written");
 			String csv = java.nio.file.Files.readString(java.nio.file.Path.of("/tmp/dp-export.csv"));
 			check(csv.startsWith("Metric,") && csv.contains("NULL count"), "csv: " + csv);
-			tab("Charts");
+			tab("Chart");
 			scopeIn("Rows in the grid");
 			choose("X", "city");
 			choose("Y", "amount");
@@ -461,7 +461,7 @@ final class Suite {
 		});
 
 		test("narrow panel keeps its controls usable", () -> {
-			tab("Profile");
+			tab("Metrics");
 			SashForm sash = sash();
 			int[] weights = sash.getWeights();
 			sash.setWeights(78, 22);
@@ -488,7 +488,7 @@ final class Suite {
 			engine.setTheme("org.eclipse.e4.ui.css.theme.e4_dark", false);
 			pump(2500);
 			shot("10-dark-profile");
-			tab("Charts");
+			tab("Chart");
 			scopeIn("Rows in the grid");
 			click("Build chart");
 			pump(1500);
@@ -498,7 +498,7 @@ final class Suite {
 		});
 
 		test("timeout and cancel stop a slow database query", () -> {
-			tab("Profile");
+			tab("Metrics");
 			SQLEditor first = editor;
 			open("slow.sql");
 			execute(1);
@@ -595,12 +595,12 @@ final class Suite {
 			click("Run");
 			finished();
 			check(number("Sum") == 1000, "offline sum " + value("Sum"));
-			tab("Charts");
+			tab("Chart");
 			scopeIn("Rows in the grid");
 			click("Build chart");
 			waitFor(() -> statusLine().startsWith("Local chart"), 10000, statusLine());
 			check(queries("dp_sales") == before && !container.isConnected(), "local analysis reconnected or queried");
-			tab("Profile");
+			tab("Metrics");
 			scope("All rows of this result");
 			preset("Quick Count");
 			click("Run");
@@ -634,7 +634,7 @@ final class Suite {
 					open("second.sql");
 					execute(1);
 					openPanel();
-					tab("Charts");
+					tab("Chart");
 					click("Build chart");
 					pump(700);
 					page.closeEditor(editor, false);
@@ -694,7 +694,7 @@ final class Suite {
 		measure("completeness (string, all unique)", "s", "Completeness");
 		measure("numeric statistics", "id", "Numeric Statistics");
 		test("chart of 100,000 rows", () -> {
-			tab("Charts");
+			tab("Chart");
 			choose("X", "k");
 			choose("Chart", "Auto");
 			choose("Y", "(none)");
@@ -717,7 +717,7 @@ final class Suite {
 
 	private void measure(String name, String column, String preset) {
 		test("measure " + name, () -> {
-			tab("Profile");
+			tab("Metrics");
 			checkColumns(column);
 			preset(preset);
 			double[] held = new double[7], total = new double[7];
@@ -844,7 +844,7 @@ final class Suite {
 		log("INFO panel open " + (System.nanoTime() - t0) / 1_000_000 + " ms (rows " + viewer.getModel().getRowCount() + ")");
 		pump(800);
 		panel = (CTabFolder) find(viewer.getControl().getShell(), c -> c instanceof CTabFolder f && !f.isDisposed() && f.getItemCount() == 2
-				&& f.getItem(0).getText().equals("Profile") && f.isVisible()).stream().findFirst().orElse(null);
+				&& f.getItem(0).getText().equals("Summary") && f.isVisible()).stream().findFirst().orElse(null);
 		check(panel != null, "panel widgets not found");
 	}
 
