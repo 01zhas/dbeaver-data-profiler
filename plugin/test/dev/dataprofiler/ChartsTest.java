@@ -144,4 +144,38 @@ class ChartsTest {
 		var d = build(new Spec(Type.HISTOGRAM, Agg.COUNT_ROWS, Kind.NUMERIC, null, Charts.Sort.BY_X, 0, true, 500, 100, 3), v, null);
 		assertEquals(List.of("2", "0", "1"), d.points().stream().map(p -> p.y().toPlainString()).toList());
 	}
+
+	private static Charts.Pick pick(String[] names, Kind... kinds) {
+		return Charts.autoPick(List.of(names), List.of(kinds));
+	}
+
+	@Test
+	void autoPickPrefersTrendThenBreakdown() {
+		var trend = pick(new String[] { "id", "created", "amount" }, Kind.NUMERIC, Kind.TEMPORAL, Kind.NUMERIC);
+		assertEquals(1, trend.x());
+		assertEquals(2, trend.y());
+		var breakdown = pick(new String[] { "id", "customer", "amount" }, Kind.NUMERIC, Kind.STRING, Kind.NUMERIC);
+		assertEquals(1, breakdown.x());
+		assertEquals(2, breakdown.y());
+		var count = pick(new String[] { "id", "status" }, Kind.NUMERIC, Kind.STRING);
+		assertEquals(1, count.x());
+		assertEquals(-1, count.y());
+	}
+
+	@Test
+	void camelCaseIdentifiersAreNotMeasures() {
+		var p = pick(new String[] { "InvoiceId", "CustomerId", "Total" }, Kind.NUMERIC, Kind.NUMERIC, Kind.NUMERIC);
+		assertEquals(2, p.x());
+		assertEquals(-1, p.y());
+	}
+
+	@Test
+	void autoPickNumbersOnly() {
+		var scatter = pick(new String[] { "user_id", "price", "qty" }, Kind.NUMERIC, Kind.NUMERIC, Kind.NUMERIC);
+		assertEquals(1, scatter.x());
+		assertEquals(2, scatter.y());
+		var histogram = pick(new String[] { "price" }, Kind.NUMERIC);
+		assertEquals(0, histogram.x());
+		assertEquals(-1, histogram.y());
+	}
 }

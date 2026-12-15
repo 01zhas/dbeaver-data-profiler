@@ -72,6 +72,12 @@ final class ChartsView {
 	private ChartRenderer.Rendered rendered;
 	private int revision;
 	private boolean aggChosen;
+	/** The person chose fields themselves; automatic starting fields no longer apply. */
+	private boolean picked;
+	/** The Charts tab is on screen; a hidden tab builds nothing. */
+	private boolean visible;
+	private boolean dirty = true;
+	private boolean scheduled;
 
 	ChartsView(Composite parent, Source source) {
 		this.source = source;
@@ -163,10 +169,28 @@ final class ChartsView {
 		sash.setWeights(48, 52);
 		split = new Ui.Split(sash, scroll, bottom, toggle);
 
-		xCombo.addListener(SWT.Selection, e -> suggest());
-		yCombo.addListener(SWT.Selection, e -> suggest());
-		scopeCombo.addListener(SWT.Selection, e -> updateStatus());
-		aggCombo.addListener(SWT.Selection, e -> aggChosen = true);
+		xCombo.addListener(SWT.Selection, e -> {
+			suggest();
+			changed();
+		});
+		yCombo.addListener(SWT.Selection, e -> {
+			suggest();
+			changed();
+		});
+		scopeCombo.addListener(SWT.Selection, e -> {
+			updateStatus();
+			dirty = true;
+			autoBuild();
+		});
+		aggCombo.addListener(SWT.Selection, e -> {
+			aggChosen = true;
+			changed();
+		});
+		for (Combo c : new Combo[] { unitCombo, seriesCombo, sortCombo }) {
+			c.addListener(SWT.Selection, e -> changed());
+		}
+		top.addListener(SWT.Selection, e -> changed());
+		nulls.addListener(SWT.Selection, e -> changed());
 		typeCombo.addListener(SWT.Selection, e -> {
 			enableAggregate();
 			restyle();
@@ -208,8 +232,75 @@ final class ChartsView {
 		xCombo.select(Math.max(0, xCombo.indexOf(x)));
 		yCombo.select(Math.max(0, yCombo.indexOf(y)));
 		seriesCombo.select(Math.max(0, seriesCombo.indexOf(series)));
+		if (!picked || xCombo.indexOf(x) < 0) {
+			picked = false;
+			autoPick();
+		}
 		updateScopes();
 		suggest();
+		dirty = true;
+		autoBuild();
+	}
+
+	/** Starting fields from the columns' names and types. */
+	private void autoPick() {
+		if (columns.isEmpty()) {
+			return;
+		}
+		Charts.Pick pick = Charts.autoPick(columns.stream().map(Source.Column::name).toList(), columns.stream().map(Source.Column::kind).toList());
+		xCombo.select(pick.x());
+		yCombo.select(pick.y() + 1);
+		seriesCombo.select(0);
+		aggChosen = false;
+	}
+
+	/** The Charts tab was selected or left. */
+	void visible(boolean on) {
+		visible = on;
+		autoBuild();
+	}
+
+	/** Charts this column on its own: a histogram, breakdown or trend, depending on its type. */
+	void chart(String column) {
+		int i = xCombo.indexOf(column);
+		if (i < 0) {
+			return;
+		}
+		xCombo.select(i);
+		yCombo.select(0);
+		seriesCombo.select(0);
+		typeCombo.select(0);
+		aggChosen = false;
+		picked = true;
+		suggest();
+		enableAggregate();
+		dirty = true;
+		autoBuild();
+	}
+
+	/** Builds the chart of rows already in the grid by itself, shortly after the last change. Database scopes always wait for a click. */
+	private void autoBuild() {
+		if (!visible || !dirty || scheduled || scope().database || root.isDisposed()) {
+			return;
+		}
+		scheduled = true;
+		root.getDisplay().timerExec(150, () -> {
+			scheduled = false;
+			if (!root.isDisposed() && visible && dirty && !scope().database) {
+				dirty = false;
+				if (execution.running()) {
+					execution.cancel();
+				}
+				build(false);
+			}
+		});
+	}
+
+	/** A field or option changed by hand. */
+	private void changed() {
+		picked = true;
+		dirty = true;
+		autoBuild();
 	}
 
 	void updateScopes() {
@@ -322,8 +413,10 @@ final class ChartsView {
 		String[] parts = shownKey.split("\\|");
 		if (parts.length > 3 && parts[3].equals(family(type()))) {
 			draw(shown);
-		} else {
+		} else if (scope().database) {
 			status("Press Build chart: this chart type needs different data.");
+		} else {
+			changed();
 		}
 	}
 
