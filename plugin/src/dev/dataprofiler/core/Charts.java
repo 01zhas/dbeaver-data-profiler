@@ -95,6 +95,49 @@ public final class Charts {
 		return x == Kind.NUMERIC && y == Kind.NUMERIC ? Type.SCATTER : Type.BAR;
 	}
 
+	/** Starting fields chosen from column names and types alone: indexes into the lists, {@code y} is -1 for none. */
+	public record Pick(int x, int y) {
+	}
+
+	/**
+	 * The chart a person most likely wants first: a trend when there is a date and a number, else a breakdown of a
+	 * category by a number or by row count, else number against number, else the spread of one number. Identifier-like
+	 * columns (id, *_id) are not measures.
+	 */
+	public static Pick autoPick(List<String> names, List<Kind> kinds) {
+		int date = -1, category = -1, n0 = -1, n1 = -1;
+		for (int i = 0; i < kinds.size(); i++) {
+			Kind k = kinds.get(i);
+			if (k == Kind.TEMPORAL && date < 0) {
+				date = i;
+			} else if ((k == Kind.STRING || k == Kind.BOOLEAN) && category < 0) {
+				category = i;
+			} else if (k == Kind.NUMERIC && !identifier(names.get(i))) {
+				if (n0 < 0) {
+					n0 = i;
+				} else if (n1 < 0) {
+					n1 = i;
+				}
+			}
+		}
+		if (date >= 0) {
+			return new Pick(date, n0);
+		}
+		if (category >= 0) {
+			return new Pick(category, n0);
+		}
+		if (n1 >= 0) {
+			return new Pick(n0, n1);
+		}
+		return n0 >= 0 ? new Pick(n0, -1) : new Pick(0, -1);
+	}
+
+	static boolean identifier(String name) {
+		String n = name.toLowerCase(java.util.Locale.ROOT);
+		return n.equals("id") || n.endsWith("_id") || n.startsWith("id_") || n.endsWith("uuid") || n.equals("pk")
+				|| name.matches(".*[a-z0-9]I[dD]"); // CustomerId, customerID
+	}
+
 	/** Why the combination cannot be built, or null. */
 	public static String problem(Spec spec, Kind y, boolean hasY) {
 		if (spec.type() == Type.HISTOGRAM && spec.xKind() != Kind.NUMERIC) {

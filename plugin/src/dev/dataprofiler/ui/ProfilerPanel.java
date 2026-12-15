@@ -15,6 +15,7 @@ import org.jkiss.dbeaver.ui.controls.resultset.IResultSetPresentation;
 /** The "Data Profiler" panel of the result set viewer. One instance per viewer; opening it computes nothing. */
 public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 	private CTabFolder tabs;
+	private SummaryView summary;
 	private ProfileView profile;
 	private ChartsView charts;
 	private boolean active = true;
@@ -30,14 +31,29 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 		source = new Source(controller);
 		fingerprint = source.fingerprint();
 		tabs = new CTabFolder(parent, SWT.TOP | SWT.FLAT);
-		profile = new ProfileView(tabs, source);
 		charts = new ChartsView(tabs, source);
-		tab("Profile", "Selective data profiling", profile.control());
-		tab("Charts", "Build a chart from the data", charts.control());
+		summary = new SummaryView(tabs, source, column -> {
+			tabs.setSelection(1);
+			charts.chart(column);
+			shown();
+		});
+		profile = new ProfileView(tabs, source);
+		tab("Summary", "Every column at a glance: NULLs, distinct values, range, most common value", summary.control());
+		tab("Chart", "A chart of the data, built automatically", charts.control());
+		tab("Metrics", "Choose exact metrics for columns, a key or the whole dataset, also on the database", profile.control());
 		tabs.setSelection(0);
+		tabs.addListener(SWT.Selection, e -> shown());
+		shown();
 		controller.addListener(this);
 		tabs.addListener(SWT.Dispose, e -> controller.removeListener(this));
 		return tabs;
+	}
+
+	/** Tells the views which tab is on screen: a hidden tab computes nothing. */
+	private void shown() {
+		int selected = tabs.getSelectionIndex();
+		summary.visible(active && selected == 0);
+		charts.visible(active && selected == 1);
 	}
 
 	private void tab(String text, String tooltip, Control content) {
@@ -55,6 +71,7 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 	@Override
 	public void activatePanel() {
 		active = true;
+		shown();
 		if (pendingReload) {
 			handleResultSetLoad();
 		} else if (pendingSelection) {
@@ -66,6 +83,7 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 	@Override
 	public void deactivatePanel() {
 		active = false;
+		shown();
 	}
 
 	@Override
@@ -93,6 +111,8 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 				}
 				if (tabs.getSelectionIndex() == 1) {
 					charts.expand();
+				} else if (tabs.getSelectionIndex() == 0) {
+					summary.expand();
 				} else {
 					profile.expand();
 				}
@@ -120,12 +140,14 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 			return;
 		}
 		fingerprint = source.fingerprint();
+		summary.invalidate();
 		profile.invalidate(false);
 		charts.invalidate(false);
 		pendingReload = !active;
 		if (active) {
 			profile.reload();
 			charts.reload();
+			summary.reload();
 		}
 	}
 

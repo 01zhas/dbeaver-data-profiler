@@ -27,7 +27,9 @@
 ## What it does
 
 - Opens as a result set panel in the SQL editor and the table data editor.
-- **You choose** the columns and metrics. Opening the panel computes nothing and sends no query. The default is a row count.
+- **Summary** (first tab, nothing to set up): one line per column of the rows in the grid, with NULL share, distinct values, min, max, mean, most common value and a short finding such as "mostly NULL". Calculated in memory; no query is sent.
+- **Chart**: builds itself when you open the tab, choosing the fields from the column types. Change X, Y or the type and it redraws. Double-click a column in Summary to chart it.
+- **Metrics**: for exact work. You choose the columns and metrics; nothing database-side runs until you have seen the SQL and pressed Run.
 - **Rows in the grid** (default), **Selected rows**: computed from values already in the grid. No SQL, no fetching, works while disconnected.
 - **All rows of this result** (your query with its filters), **Whole table** (the underlying table, ignoring query and filters): aggregated inside the database, only after you have seen the SQL and pressed Run. PostgreSQL, MySQL, StarRocks, SQLite.
 - Dataset, single column, several columns side by side, or composite key.
