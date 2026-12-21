@@ -85,9 +85,11 @@ final class Ui {
 		Label l = new Label(parent, SWT.NONE);
 		l.setText(label);
 		l.setToolTipText(tooltip);
+		// The label sits above the list, so the list gets the whole width of a narrow panel.
+		l.setLayoutData(new GridData(SWT.FILL, SWT.BOTTOM, true, false, 2, 1));
 		Combo c = new Combo(parent, SWT.READ_ONLY | SWT.DROP_DOWN);
 		c.setToolTipText(tooltip);
-		GridData data = new GridData(SWT.FILL, SWT.CENTER, true, false);
+		GridData data = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
 		data.widthHint = 80; // long entries must not widen the panel
 		c.setLayoutData(data);
 		return c;

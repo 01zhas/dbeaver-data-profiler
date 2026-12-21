@@ -89,6 +89,8 @@ final class WidgetView extends Composite {
 				big.dispose();
 			}
 		});
+		// GTK shortens a label to the width it had when the text was set; set it again once the tile has its size.
+		addListener(SWT.Resize, e -> status.setText(status.getText()));
 		message("Loading…");
 	}
 
