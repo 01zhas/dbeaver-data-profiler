@@ -132,7 +132,7 @@ public final class Charts {
 		return n0 >= 0 ? new Pick(n0, -1) : new Pick(0, -1);
 	}
 
-	static boolean identifier(String name) {
+	public static boolean identifier(String name) {
 		String n = name.toLowerCase(java.util.Locale.ROOT);
 		return n.equals("id") || n.endsWith("_id") || n.startsWith("id_") || n.endsWith("uuid") || n.equals("pk")
 				|| name.matches(".*[a-z0-9]I[dD]"); // CustomerId, customerID

@@ -124,4 +124,14 @@ class DashboardTest {
 		assertTrue(plan.data().points().size() <= 60, "points: " + plan.data().points().size());
 		assertEquals(720, plan.data().points().stream().mapToInt(p -> p.y().intValue()).sum());
 	}
+
+	@Test
+	void namingXKeepsTheMeasureAndNoneKeepsRepeatedRows() {
+		Widget w = new Widget();
+		w.x = "city";
+		Charts.Data data = DashboardChart.build(w, sales(), () -> false).data();
+		assertEquals(List.of("A=15", "B=20"), data.points().stream().map(p -> p.label() + "=" + p.y().toPlainString()).toList());
+		w.agg = Charts.Agg.NONE;
+		assertEquals(3, DashboardChart.build(w, sales(), () -> false).data().points().size());
+	}
 }

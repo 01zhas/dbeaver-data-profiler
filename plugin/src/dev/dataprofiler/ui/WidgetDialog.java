@@ -88,13 +88,14 @@ final class WidgetDialog extends Dialog {
 		x.setMessage("optional: the first date or text column");
 		y.setMessage("optional: the first numeric column");
 		agg = new Combo(form(form, "Aggregate"), SWT.READ_ONLY);
+		agg.add("Automatic (repeated categories are summed)");
 		agg.add("Keep rows as the query returns them");
 		for (Charts.Agg a : Charts.Agg.values()) {
 			if (a != Charts.Agg.NONE) {
 				agg.add(a.label);
 			}
 		}
-		agg.select(widget.agg == null || widget.agg == Charts.Agg.NONE ? 0 : widget.agg.ordinal());
+		agg.select(widget.agg == null ? 0 : widget.agg == Charts.Agg.NONE ? 1 : agg.indexOf(widget.agg.label));
 		agg.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		new Label(form, SWT.NONE);
 		wide = new Button(form, SWT.CHECK);
@@ -143,7 +144,7 @@ final class WidgetDialog extends Dialog {
 		w.x = x.getText().trim();
 		w.y = y.getText().trim();
 		String a = agg.getText();
-		w.agg = null;
+		w.agg = agg.getSelectionIndex() == 1 ? Charts.Agg.NONE : null;
 		for (Charts.Agg candidate : Charts.Agg.values()) {
 			if (candidate != Charts.Agg.NONE && candidate.label.equals(a)) {
 				w.agg = candidate;

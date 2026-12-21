@@ -29,11 +29,15 @@ public final class DashboardChart {
 		if (!w.y.isBlank() && y < 0) {
 			throw new Charts.Rejected("Column " + w.y + " is not in the result");
 		}
-		if (x < 0) {
+		boolean xChosen = x >= 0;
+		if (!xChosen || w.y.isBlank()) {
 			Charts.Pick pick = Charts.autoPick(t.names(), t.kinds());
-			x = pick.x();
+			if (!xChosen) {
+				x = pick.x();
+			}
 			if (w.y.isBlank()) {
-				y = pick.y();
+				// An omitted Y is chosen on its own, so naming X does not drop the measure.
+				y = xChosen ? firstMeasure(t, x) : pick.y();
 			}
 		}
 		Kind xKind = t.kinds().get(x);
@@ -70,6 +74,15 @@ public final class DashboardChart {
 		}
 		Object[] ys = y < 0 ? null : t.values(y);
 		return new Plan(type, Charts.build(spec, xs, ys, null, t.names().get(x), y < 0 ? "" : t.names().get(y), cancelled));
+	}
+
+	private static int firstMeasure(Table t, int except) {
+		for (int i = 0; i < t.kinds().size(); i++) {
+			if (i != except && t.kinds().get(i) == Kind.NUMERIC && !Charts.identifier(t.names().get(i))) {
+				return i;
+			}
+		}
+		return -1;
 	}
 
 	/** A time unit that gives a readable number of points, or null when the values are not dates. */

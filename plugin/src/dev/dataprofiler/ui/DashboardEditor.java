@@ -195,8 +195,7 @@ public class DashboardEditor extends EditorPart implements WidgetView.Actions {
 		if (dialog.open() == org.eclipse.jface.window.Window.OK) {
 			dashboard.widgets.add(dialog.result());
 			save();
-			build(false);
-			views.get(views.size() - 1).run();
+			build(true);
 		}
 	}
 
