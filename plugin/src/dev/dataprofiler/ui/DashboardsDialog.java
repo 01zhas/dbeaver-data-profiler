@@ -115,6 +115,12 @@ final class DashboardsDialog extends Dialog {
 		if (name != null) {
 			d.name = name;
 			save(d);
+			var page = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+			for (var ref : page.getEditorReferences()) {
+				if (ref.getEditor(false) instanceof DashboardEditor e && e.dashboardId().equals(d.id)) {
+					e.renamed(name);
+				}
+			}
 			reload(d.id);
 		}
 	}

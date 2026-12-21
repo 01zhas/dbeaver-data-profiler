@@ -53,6 +53,12 @@ public class DashboardEditor extends EditorPart implements WidgetView.Actions {
 		setPartName(dashboard.name);
 	}
 
+	/** The dashboard was renamed elsewhere (the list dialog): follow it, or the next save would undo the rename. */
+	void renamed(String name) {
+		dashboard.name = name;
+		setPartName(name);
+	}
+
 	String dashboardId() {
 		return dashboard.id;
 	}

@@ -147,7 +147,10 @@ final class WidgetView extends Composite {
 		String note = "";
 		try {
 			switch (widget.view) {
-			case TABLE -> table(table);
+			case TABLE -> {
+				table(table);
+				note = tableNote(table);
+			}
 			case NUMBER -> number(table);
 			default -> {
 				DashboardChart.Plan plan = DashboardChart.build(widget, table, () -> false);
@@ -160,7 +163,7 @@ final class WidgetView extends Composite {
 		} catch (Charts.Rejected e) {
 			if (widget.view == Dashboard.View.AUTO && !table.rows().isEmpty()) {
 				table(table); // nothing sensible to draw: the data itself is the best view
-				note = e.getMessage();
+				note = tableNote(table).isEmpty() ? e.getMessage() : e.getMessage() + " · " + tableNote(table);
 			} else {
 				message(e.getMessage() + ".");
 			}
@@ -177,6 +180,10 @@ final class WidgetView extends Composite {
 		status.setToolTipText(s.toString());
 		body.layout();
 		getParent().layout();
+	}
+
+	private static String tableNote(dev.dataprofiler.core.Table t) {
+		return t.rows().size() > TABLE_ROWS ? String.format("first %d rows shown", TABLE_ROWS) : "";
 	}
 
 	private void number(dev.dataprofiler.core.Table table) {
