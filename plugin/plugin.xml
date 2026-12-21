@@ -10,4 +10,32 @@
             default="false"
             class="dev.dataprofiler.ui.ProfilerPanel"/>
    </extension>
+   <extension point="org.eclipse.ui.editors">
+      <editor
+            id="dev.dataprofiler.dashboard"
+            name="Dashboard"
+            icon="icons/profiler.png"
+            class="dev.dataprofiler.ui.DashboardEditor"/>
+   </extension>
+   <extension point="org.eclipse.ui.commands">
+      <command id="dev.dataprofiler.dashboards.open" name="Dashboards…" description="Open a Data Profiler dashboard"/>
+      <command id="dev.dataprofiler.dashboards.addQuery" name="Add query to dashboard…" description="Show the query as a widget on a dashboard"/>
+   </extension>
+   <extension point="org.eclipse.ui.handlers">
+      <handler commandId="dev.dataprofiler.dashboards.open" class="dev.dataprofiler.ui.Handlers$Open"/>
+      <handler commandId="dev.dataprofiler.dashboards.addQuery" class="dev.dataprofiler.ui.Handlers$AddQuery"/>
+   </extension>
+   <extension point="org.eclipse.ui.menus">
+      <menuContribution locationURI="menu:window?after=additions">
+         <command commandId="dev.dataprofiler.dashboards.open" icon="icons/profiler.png" label="Dashboards…" style="push"/>
+      </menuContribution>
+      <menuContribution locationURI="toolbar:org.eclipse.ui.main.toolbar?after=additions">
+         <toolbar id="dev.dataprofiler.toolbar">
+            <command commandId="dev.dataprofiler.dashboards.open" icon="icons/profiler.png" tooltip="Dashboards (Data Profiler)" style="push"/>
+         </toolbar>
+      </menuContribution>
+      <menuContribution locationURI="popup:org.jkiss.dbeaver.ui.editors.sql.SQLEditor.EditorContext?after=sql.extras">
+         <command commandId="dev.dataprofiler.dashboards.addQuery" icon="icons/profiler.png" label="Add query to dashboard…" style="push"/>
+      </menuContribution>
+   </extension>
 </plugin>

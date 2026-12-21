@@ -57,9 +57,9 @@ final class SummaryView {
 		this.execution = new Execution(parent.getDisplay());
 		root = Ui.column(parent);
 		status = Ui.wrapped(root, 1);
-		table = new Table(root, SWT.BORDER | SWT.FULL_SELECTION | SWT.MULTI | SWT.H_SCROLL | SWT.V_SCROLL);
+		table = new Table(root, SWT.FULL_SELECTION | SWT.MULTI | SWT.H_SCROLL | SWT.V_SCROLL);
 		table.setHeaderVisible(true);
-		table.setLinesVisible(true);
+		table.setLinesVisible(false);
 		table.setData("dp.id", "summary");
 		GridData data = new GridData(SWT.FILL, SWT.FILL, true, true);
 		data.widthHint = 80;
@@ -203,6 +203,9 @@ final class SummaryView {
 		shown.add(row);
 		TableItem item = new TableItem(table, SWT.NONE);
 		item.setText(cells(row));
+		if (!row.nulls().isEmpty() && !row.nulls().startsWith("0")) {
+			item.setForeground(1, table.getDisplay().getSystemColor(SWT.COLOR_DARK_YELLOW)); // gaps in the data stand out
+		}
 		if (!row.note().isEmpty()) {
 			item.setForeground(3, table.getDisplay().getSystemColor(SWT.COLOR_DARK_RED));
 		}

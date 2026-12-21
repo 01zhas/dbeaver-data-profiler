@@ -622,7 +622,7 @@ final class ChartsView {
 	}
 
 	/** Zoom and tooltips only: the widget's own save and print menu goes through AWT, which SWT must not mix with. */
-	private static ChartComposite chart(Composite parent, ChartRenderer.Rendered rendered) {
+	static ChartComposite chart(Composite parent, ChartRenderer.Rendered rendered) {
 		// The default draw sizes must stay: other limits left the canvas blank on GTK.
 		return new ChartComposite(parent, SWT.NONE, rendered.chart(), ChartComposite.DEFAULT_WIDTH, ChartComposite.DEFAULT_HEIGHT,
 				ChartComposite.DEFAULT_MINIMUM_DRAW_WIDTH, ChartComposite.DEFAULT_MINIMUM_DRAW_HEIGHT,

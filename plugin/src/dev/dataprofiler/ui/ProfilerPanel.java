@@ -31,6 +31,11 @@ public class ProfilerPanel implements IResultSetPanel, IResultSetListener {
 		source = new Source(controller);
 		fingerprint = source.fingerprint();
 		tabs = new CTabFolder(parent, SWT.TOP | SWT.FLAT);
+		tabs.setBorderVisible(false);
+		tabs.setTabHeight(30);
+		tabs.setMinimumCharacters(6);
+		tabs.setSelectionForeground(parent.getDisplay().getSystemColor(SWT.COLOR_LIST_SELECTION));
+		tabs.setSelectionBackground((org.eclipse.swt.graphics.Color) null);
 		charts = new ChartsView(tabs, source);
 		summary = new SummaryView(tabs, source, column -> {
 			tabs.setSelection(1);

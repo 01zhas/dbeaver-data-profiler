@@ -95,7 +95,7 @@ final class Source {
 		return out;
 	}
 
-	private static Kind kind(DBPDataKind k) {
+	static Kind kind(DBPDataKind k) {
 		return switch (k) {
 		case NUMERIC -> Kind.NUMERIC;
 		case STRING, CONTENT -> Kind.STRING;
@@ -134,7 +134,7 @@ final class Source {
 		return out;
 	}
 
-	private static Object plain(Object v) {
+	static Object plain(Object v) {
 		if (v instanceof DBDValue value) {
 			if (value.isNull()) {
 				return null;

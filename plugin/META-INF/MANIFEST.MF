@@ -15,4 +15,6 @@ Require-Bundle: org.eclipse.ui,
  org.jkiss.dbeaver.ui,
  org.jkiss.dbeaver.ui.editors.data,
  org.jkiss.dbeaver.ui.charts,
+ org.jkiss.dbeaver.ui.editors.sql,
+ com.google.gson,
  com.github.jsqlparser

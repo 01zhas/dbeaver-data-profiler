@@ -94,7 +94,9 @@ final class Ui {
 	}
 
 	static Button button(Composite parent, String text, String tooltip, Consumer<Button> action) {
-		Button b = new Button(parent, SWT.PUSH);
+		// The main action keeps the raised look; the others are flat so the row reads as one action and a few tools.
+		boolean primary = text.equals("Run") || text.equals("Build chart");
+		Button b = new Button(parent, primary ? SWT.PUSH : SWT.PUSH | SWT.FLAT);
 		b.setText(text);
 		if (parent.getLayout() instanceof RowLayout) {
 			b.setLayoutData(new RowData(Math.max(40, b.computeSize(SWT.DEFAULT, SWT.DEFAULT).x), 40));
