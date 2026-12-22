@@ -44,6 +44,9 @@ public final class DashboardChart {
 		Kind yKind = y < 0 ? null : t.kinds().get(y);
 		Type type = w.view.chart() != null ? w.view.chart() : Charts.recommend(xKind, yKind);
 		Object[] xs = t.values(x);
+		if (w.view.chart() == null && type == Type.SCATTER && fewIntegers(xs)) {
+			type = Type.BAR; // a handful of whole numbers (0..4) is a category, not a scatter axis
+		}
 		Temporal.Unit unit = null;
 		if (xKind == Kind.TEMPORAL && type != Type.SCATTER && type != Type.BOX && type != Type.HISTOGRAM) {
 			unit = unit(xs);
@@ -96,6 +99,25 @@ public final class DashboardChart {
 			}
 		}
 		return min == null ? null : Temporal.unitFor(min, max);
+	}
+
+	/** Whole numbers with at most 30 distinct values: category codes, years or ranks rather than a measurement. */
+	private static boolean fewIntegers(Object[] values) {
+		Set<Object> seen = new HashSet<>();
+		for (Object v : values) {
+			if (v == null) {
+				continue;
+			}
+			java.math.BigDecimal d = Values.decimal(v);
+			if (d == null || d.stripTrailingZeros().scale() > 0) {
+				return false;
+			}
+			seen.add(d.stripTrailingZeros());
+			if (seen.size() > 30) {
+				return false;
+			}
+		}
+		return !seen.isEmpty();
 	}
 
 	private static boolean repeated(Object[] values) {
