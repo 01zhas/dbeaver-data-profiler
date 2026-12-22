@@ -87,6 +87,20 @@ class DashboardTest {
 	}
 
 	@Test
+	void fewWholeNumbersAreBarsAndMeasurementsStayScatter() {
+		Widget w = new Widget();
+		List<Kind> kinds = List.of(Kind.NUMERIC, Kind.NUMERIC);
+		Table codes = new Table(List.of("cat", "total"), kinds,
+				List.of(new Object[] { 0, 5 }, new Object[] { 1, 7 }, new Object[] { 4, 2 }), false);
+		assertEquals(Charts.Type.BAR, DashboardChart.build(w, codes, () -> false).type());
+		Table fractions = new Table(List.of("cat", "total"), kinds,
+				List.of(new Object[] { 0.5, 5 }, new Object[] { 1.5, 7 }), false);
+		assertEquals(Charts.Type.SCATTER, DashboardChart.build(w, fractions, () -> false).type());
+		w.view = Dashboard.View.SCATTER;
+		assertEquals(Charts.Type.SCATTER, DashboardChart.build(w, codes, () -> false).type());
+	}
+
+	@Test
 	void explicitColumnsAndForcedType() {
 		Widget w = new Widget();
 		w.view = Dashboard.View.DONUT;
