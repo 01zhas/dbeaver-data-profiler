@@ -16,6 +16,7 @@ import org.eclipse.swt.widgets.Display;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.StandardChartTheme;
+import org.jfree.chart.plot.DefaultDrawingSupplier;
 import org.jfree.chart.axis.CategoryLabelPositions;
 import org.jfree.chart.axis.NumberAxis;
 import org.jfree.chart.entity.CategoryItemEntity;
@@ -59,6 +60,11 @@ final class ChartRenderer {
 			return null;
 		}
 	}
+
+	/** Distinct, calm series colors that read on light and dark themes. */
+	private static final java.awt.Paint[] PALETTE = { new Color(0x4E79A7), new Color(0xF28E2B), new Color(0xE15759),
+			new Color(0x76B7B2), new Color(0x59A14F), new Color(0xEDC948), new Color(0xB07AA1), new Color(0xFF9DA7),
+			new Color(0x9C755F), new Color(0xBAB0AC) };
 
 	private ChartRenderer() {
 	}
@@ -161,16 +167,53 @@ final class ChartRenderer {
 		theme.setRangeGridlinePaint(grid);
 		theme.setPlotOutlinePaint(grid);
 		theme.setLabelLinkPaint(foreground);
+		theme.setDrawingSupplier(new DefaultDrawingSupplier(PALETTE, DefaultDrawingSupplier.DEFAULT_OUTLINE_PAINT_SEQUENCE,
+				DefaultDrawingSupplier.DEFAULT_STROKE_SEQUENCE, DefaultDrawingSupplier.DEFAULT_OUTLINE_STROKE_SEQUENCE,
+				DefaultDrawingSupplier.DEFAULT_SHAPE_SEQUENCE));
 		theme.apply(chart);
+		chart.setAntiAlias(true);
+		chart.setTextAntiAlias(true);
+		if (chart.getLegend() != null) {
+			chart.getLegend().setFrame(org.jfree.chart.block.BlockBorder.NONE);
+			chart.getLegend().setPosition(org.jfree.chart.ui.RectangleEdge.BOTTOM);
+		}
 		Plot plot = chart.getPlot();
+		plot.setOutlineVisible(false);
+		if (plot instanceof XYPlot xy) {
+			for (var axis : new org.jfree.chart.axis.ValueAxis[] { xy.getDomainAxis(), xy.getRangeAxis() }) {
+				axis.setAxisLineVisible(false);
+				axis.setTickMarksVisible(false);
+			}
+			xy.setDomainGridlinesVisible(false);
+		}
 		if (plot instanceof CategoryPlot category) {
-			if (category.getDataset().getColumnCount() > 3) {
+			int columns = category.getDataset().getColumnCount();
+			if (columns > 60) {
+				category.getDomainAxis().setTickLabelsVisible(false); // too many to read; the tooltip names each one
+			} else if (columns > 20) {
+				category.getDomainAxis().setCategoryLabelPositions(CategoryLabelPositions.UP_90);
+			} else if (columns > 3) {
 				category.getDomainAxis().setCategoryLabelPositions(CategoryLabelPositions.UP_45);
+			}
+			category.getDomainAxis().setAxisLineVisible(false);
+			category.getDomainAxis().setTickMarksVisible(false);
+			category.getRangeAxis().setAxisLineVisible(false);
+			category.getRangeAxis().setTickMarksVisible(false);
+			category.setDomainGridlinesVisible(false);
+			category.setRangeGridlinePaint(grid);
+			if (category.getRenderer() instanceof org.jfree.chart.renderer.category.LineAndShapeRenderer line) {
+				line.setDefaultStroke(new java.awt.BasicStroke(2.2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+				line.setDefaultShapesVisible(columns <= 40);
 			}
 			category.getDomainAxis().setMaximumCategoryLabelWidthRatio(1.2f);
 			if (category.getRenderer() instanceof BarRenderer bar) {
 				bar.setBarPainter(new StandardBarPainter());
 				bar.setShadowVisible(false);
+				bar.setDrawBarOutline(false);
+				bar.setMaximumBarWidth(0.12);
+				if (type != Type.HISTOGRAM) {
+					category.getDomainAxis().setCategoryMargin(0.3);
+				}
 				if (type == Type.HISTOGRAM) {
 					bar.setItemMargin(0);
 					category.getDomainAxis().setCategoryMargin(0);
@@ -180,9 +223,15 @@ final class ChartRenderer {
 		if (plot instanceof PiePlot<?> pie) {
 			pie.setShadowPaint(null);
 			pie.setLabelPaint(foreground);
-			pie.setLabelBackgroundPaint(background);
-			pie.setLabelOutlinePaint(grid);
+			pie.setLabelBackgroundPaint(null);
+			pie.setLabelOutlinePaint(null);
 			pie.setLabelShadowPaint(null);
+			pie.setLabelLinkPaint(grid);
+			pie.setDefaultSectionOutlinePaint(background);
+			pie.setSectionOutlinesVisible(true);
+			if (pie.getDataset().getItemCount() > 8) {
+				pie.setLabelGenerator(null); // many slices: the legend and tooltips carry the names
+			}
 		}
 	}
 

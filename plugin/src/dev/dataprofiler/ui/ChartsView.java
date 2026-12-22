@@ -14,6 +14,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Spinner;
 import org.eclipse.swt.widgets.Table;
@@ -46,6 +47,7 @@ final class ChartsView {
 	private final Composite root;
 	private final Composite config;
 	private final ScrolledComposite scroll;
+	private final java.util.List<Button> typeButtons = new java.util.ArrayList<>();
 	private final Combo scopeCombo, xCombo, yCombo, seriesCombo, aggCombo, unitCombo, typeCombo, sortCombo;
 	private final Spinner top;
 	private final Button nulls, cancel;
@@ -119,6 +121,33 @@ final class ChartsView {
 			typeCombo.add(t.label);
 		}
 		typeCombo.select(0);
+		// The combo stays as the state holder; people pick the type from a row of toggle buttons.
+		Control[] siblings = config.getChildren();
+		Ui.show(siblings[siblings.length - 2], false);
+		Ui.show(typeCombo, false);
+		Label chartLabel = new Label(config, SWT.NONE);
+		chartLabel.setText("Chart");
+		chartLabel.setLayoutData(new GridData(SWT.FILL, SWT.BOTTOM, true, false, 2, 1));
+		Composite segmented = new Composite(config, SWT.NONE);
+		org.eclipse.swt.layout.RowLayout rl = new org.eclipse.swt.layout.RowLayout(SWT.HORIZONTAL);
+		rl.wrap = true;
+		rl.spacing = 2;
+		rl.marginLeft = rl.marginRight = rl.marginTop = rl.marginBottom = 0;
+		segmented.setLayout(rl);
+		segmented.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+		for (int i = 0; i < typeCombo.getItemCount(); i++) {
+			int index = i;
+			Button b = new Button(segmented, SWT.TOGGLE | SWT.FLAT);
+			b.setText(i == 0 ? "Auto" : Type.values()[i - 1].label);
+			b.setToolTipText(i == 0 ? "Pick a type that suits the fields" : "Draw as " + Type.values()[i - 1].label.toLowerCase());
+			b.addListener(SWT.Selection, e -> {
+				typeCombo.select(index);
+				typeCombo.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+				syncType();
+			});
+			typeButtons.add(b);
+		}
+		syncType();
 		Composite advanced = Ui.advanced(config, this::relayout);
 		seriesCombo = Ui.combo(advanced, "Series", "Optional second grouping, shown as separate series");
 		sortCombo = Ui.combo(advanced, "Order", "Order of categories");
@@ -270,6 +299,7 @@ final class ChartsView {
 		yCombo.select(0);
 		seriesCombo.select(0);
 		typeCombo.select(0);
+		syncType();
 		aggChosen = false;
 		picked = true;
 		suggest();
@@ -348,6 +378,18 @@ final class ChartsView {
 		if (x != null) {
 			typeCombo.setItem(0, "Auto (" + Charts.recommend(x.kind(), y == null ? null : y.kind()).label + ")");
 			typeCombo.setText(typeCombo.getItem(Math.max(0, typeCombo.getSelectionIndex())));
+		}
+		syncType();
+	}
+
+	/** Shows the combo's choice on the toggle buttons. */
+	private void syncType() {
+		int chosen = Math.max(0, typeCombo.getSelectionIndex());
+		if (!typeButtons.isEmpty()) {
+			typeButtons.get(0).setText(typeCombo.getItem(0));
+		}
+		for (int i = 0; i < typeButtons.size(); i++) {
+			typeButtons.get(i).setSelection(i == chosen);
 		}
 	}
 
@@ -622,7 +664,7 @@ final class ChartsView {
 	}
 
 	/** Zoom and tooltips only: the widget's own save and print menu goes through AWT, which SWT must not mix with. */
-	private static ChartComposite chart(Composite parent, ChartRenderer.Rendered rendered) {
+	static ChartComposite chart(Composite parent, ChartRenderer.Rendered rendered) {
 		// The default draw sizes must stay: other limits left the canvas blank on GTK.
 		return new ChartComposite(parent, SWT.NONE, rendered.chart(), ChartComposite.DEFAULT_WIDTH, ChartComposite.DEFAULT_HEIGHT,
 				ChartComposite.DEFAULT_MINIMUM_DRAW_WIDTH, ChartComposite.DEFAULT_MINIMUM_DRAW_HEIGHT,

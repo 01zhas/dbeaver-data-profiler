@@ -85,16 +85,20 @@ final class Ui {
 		Label l = new Label(parent, SWT.NONE);
 		l.setText(label);
 		l.setToolTipText(tooltip);
+		// The label sits above the list, so the list gets the whole width of a narrow panel.
+		l.setLayoutData(new GridData(SWT.FILL, SWT.BOTTOM, true, false, 2, 1));
 		Combo c = new Combo(parent, SWT.READ_ONLY | SWT.DROP_DOWN);
 		c.setToolTipText(tooltip);
-		GridData data = new GridData(SWT.FILL, SWT.CENTER, true, false);
+		GridData data = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
 		data.widthHint = 80; // long entries must not widen the panel
 		c.setLayoutData(data);
 		return c;
 	}
 
 	static Button button(Composite parent, String text, String tooltip, Consumer<Button> action) {
-		Button b = new Button(parent, SWT.PUSH);
+		// The main action keeps the raised look; the others are flat so the row reads as one action and a few tools.
+		boolean primary = text.equals("Run") || text.equals("Build chart");
+		Button b = new Button(parent, primary ? SWT.PUSH : SWT.PUSH | SWT.FLAT);
 		b.setText(text);
 		if (parent.getLayout() instanceof RowLayout) {
 			b.setLayoutData(new RowData(Math.max(40, b.computeSize(SWT.DEFAULT, SWT.DEFAULT).x), 40));

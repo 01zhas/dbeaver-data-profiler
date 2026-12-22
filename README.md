@@ -40,6 +40,10 @@
 |---|---|---|
 | ![Profile](docs/media/profile.png) | ![Drill-down](docs/media/drill-down.png) | ![Dialog](docs/media/database-confirm.png) |
 
+## Dashboards
+
+Open **Window > Dashboards…** (or the toolbar button) to create a dashboard. It opens in its own editor tab, like Metabase or Superset: add widgets, give each one a connection and a SQL query, and pick how to show it (automatic chart, bar, line, pie, donut, scatter, histogram, box plot, table or number). In the SQL editor, right-click a query and choose **Add query to dashboard…**. Dashboards are saved automatically, can refresh on a timer, and can be exported to and imported from a JSON file. Only read-only SELECT queries run.
+
 ## Install
 
 1. Download `data-profiler-0.1.0-beta.1.zip` from [Releases](https://github.com/01zhas/dbeaver-data-profiler/releases) (or the `-portable` ZIP for machines without Internet access).
