@@ -273,6 +273,10 @@ final class Ui {
 			r.run();
 		}
 
+		void reapply() {
+			onApply.run();
+		}
+
 		boolean outputOnly() {
 			return sash.getMaximizedControl() == output;
 		}

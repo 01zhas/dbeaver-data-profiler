@@ -201,7 +201,8 @@ final class ChartsView {
 		// while only the results show, drop the scope row and the status line; the toggle and Build chart stay.
 		Control[] chrome = {header.getChildren()[0], header.getChildren()[1], status};
 		split.onApply(() -> {
-			boolean compact = split.outputOnly() && root.getClientArea().height < 420;
+			// a current chart only: after a change or an error the status line carries the warning and stays
+			boolean compact = split.outputOnly() && shownKey != null && root.getClientArea().height < 420;
 			for (Control c : chrome) {
 				Ui.show(c, !compact);
 			}
@@ -363,6 +364,9 @@ final class ChartsView {
 	private void status(String text) {
 		status.setText(text);
 		status.setToolTipText(text);
+		if (split != null) {
+			split.reapply();
+		}
 		root.layout(true, true);
 		relayout();
 	}
