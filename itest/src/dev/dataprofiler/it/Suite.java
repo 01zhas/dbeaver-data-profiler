@@ -235,7 +235,7 @@ final class Suite {
 			pump(800);
 		});
 
-		test("local chart: no SQL, bar to pie reuses data", () -> { // fails until issue 21 is fixed
+		test("local chart: no SQL, bar to pie reuses data", () -> {
 			tab("Chart");
 			long before = queries("dp_sales");
 			choose("X", "city");

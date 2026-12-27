@@ -252,6 +252,7 @@ final class Ui {
 		private final Control output;
 		private final Button toggle;
 		private boolean showOutput;
+		private Runnable onApply = () -> { };
 
 		Split(SashForm sash, Control setup, Control output, Button toggle) {
 			this.sash = sash;
@@ -266,6 +267,16 @@ final class Ui {
 			apply();
 		}
 
+		/** Called after every layout change; the panel may hide chrome that would leave the results no room. */
+		void onApply(Runnable r) {
+			onApply = r;
+			r.run();
+		}
+
+		boolean outputOnly() {
+			return sash.getMaximizedControl() == output;
+		}
+
 		void showOutput() {
 			showOutput = true;
 			apply();
@@ -276,6 +287,7 @@ final class Ui {
 			sash.setMaximizedControl(showOutput ? output : small ? setup : null);
 			toggle.setEnabled(true);
 			toggle.setText(showOutput ? "Setup" : "Results");
+			onApply.run();
 		}
 	}
 

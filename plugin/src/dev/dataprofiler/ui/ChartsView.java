@@ -197,6 +197,17 @@ final class ChartsView {
 		Ui.show(drill, false);
 		sash.setWeights(48, 52);
 		split = new Ui.Split(sash, scroll, bottom, toggle);
+		// In a short panel the header (scope, buttons, status) alone is taller than the panel and left the chart 0x0 (issue 21):
+		// while only the results show, drop the scope row and the status line; the toggle and Build chart stay.
+		Control[] chrome = {header.getChildren()[0], header.getChildren()[1], status};
+		split.onApply(() -> {
+			boolean compact = split.outputOnly() && root.getClientArea().height < 420;
+			for (Control c : chrome) {
+				Ui.show(c, !compact);
+			}
+			header.layout(true);
+			root.layout(true);
+		});
 
 		xCombo.addListener(SWT.Selection, e -> {
 			suggest();
