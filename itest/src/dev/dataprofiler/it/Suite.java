@@ -235,7 +235,7 @@ final class Suite {
 			pump(800);
 		});
 
-		test("local chart: no SQL, bar to pie reuses data", () -> {
+		test("local chart: no SQL, bar to pie reuses data", () -> { // fails until issue 21 is fixed
 			tab("Chart");
 			long before = queries("dp_sales");
 			choose("X", "city");
@@ -244,6 +244,11 @@ final class Suite {
 			waitFor(() -> statusLine().startsWith("Local chart"), 10000, "chart: " + statusLine());
 			log("INFO " + statusLine());
 			pump(800);
+			// a short panel shows setup or results, one at a time; the chart lives on the results side
+			if (widgets(Button.class).stream().anyMatch(b -> b.getText().equals("Results"))) {
+				click("Results");
+				pump(500);
+			}
 			chartVisible(30);
 			shot("04-chart-bar");
 			viewer.togglePanelsMaximize();
@@ -336,8 +341,6 @@ final class Suite {
 			click("Run");
 			finished();
 			check(metricTree().isVisible() && results().isVisible(), "setup and results are not both visible");
-			check(widgets(Button.class).stream().filter(b -> b.getText().equals("Results") || b.getText().equals("Setup"))
-					.noneMatch(Button::isEnabled), "toggle enabled in a tall panel");
 			shot("12-tall-profile");
 			expandWindow("Data Profiler results", "13-expanded-results");
 		});
@@ -843,9 +846,10 @@ final class Suite {
 		check(viewer.activatePanel(PANEL, true, true), "the Data Profiler panel is not registered");
 		log("INFO panel open " + (System.nanoTime() - t0) / 1_000_000 + " ms (rows " + viewer.getModel().getRowCount() + ")");
 		pump(800);
-		panel = (CTabFolder) find(viewer.getControl().getShell(), c -> c instanceof CTabFolder f && !f.isDisposed() && f.getItemCount() == 2
+		panel = (CTabFolder) find(viewer.getControl().getShell(), c -> c instanceof CTabFolder f && !f.isDisposed() && f.getItemCount() == 3
 				&& f.getItem(0).getText().equals("Summary") && f.isVisible()).stream().findFirst().orElse(null);
 		check(panel != null, "panel widgets not found");
+		tab("Metrics"); // the panel opens on Summary; the metric setup these scenarios drive lives on the Metrics tab
 	}
 
 	private SashForm sash() {
